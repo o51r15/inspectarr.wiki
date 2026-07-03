@@ -21,6 +21,33 @@ Indexers with fewer history records than `min_grabs_before_scoring` show **N/A**
 
 ---
 
+## AI-powered scoring (Ollama)
+
+When an [Ollama](https://ollama.com) instance is configured under `prowlarr.ollama` (see [Configuration](Configuration)), Inspectarr can hand the full picture of each indexer to a local LLM and let it produce the final health score. The AI receives all of the data the deterministic formula uses, plus additional per-type breakdowns (query failures, grab failures, RSS failures, auth failures) that the formula doesn't weight individually.
+
+The AI scores on a fixed rubric:
+
+| Category | Max points | What it evaluates |
+|---|---|---|
+| Reliability | 40 | Failure rates across all request types |
+| Performance | 25 | Response time relative to peers |
+| Trust | 25 | Malicious content history |
+| Availability | 10 | Backoff state and overall uptime |
+
+### When AI scoring runs
+
+AI scoring **only** runs when you click the **Rescore** button on the Indexers page, or during a scheduled auto-reorder. It never runs on page load or on Refresh — those only show the most recently cached scores.
+
+### Fallback behaviour
+
+If Ollama is unreachable, the model errors, or the response can't be parsed, the deterministic score is kept. AI failure never crashes the scoring pipeline or blocks a reorder.
+
+### Score caching
+
+Both deterministic and AI scores are cached in the SQLite database. The **Reorder & Sync** action reads cached scores directly — it never rescores. This keeps reorder fast regardless of whether AI is enabled.
+
+---
+
 ## Auto-reorder
 
 On the `reorder_interval_hours` schedule (and whenever you click Reorder & Sync), Inspectarr sorts your torrent indexers by health score and writes new priority numbers to Prowlarr. The best-scoring indexer gets `base_priority`; the rest count up from there.

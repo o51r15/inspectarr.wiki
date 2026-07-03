@@ -129,6 +129,28 @@ prowlarr:
 
 > **Note:** The `scoring` block is preserved when you save from the Settings page even though it has no form fields there. Edit those weights in `config.yaml` directly.
 
+### Ollama (AI scoring)
+
+Optionally point Inspectarr at a local [Ollama](https://ollama.com) instance to enable AI-powered health scoring. When configured, the LLM receives every indexer's full statistics — query counts, grab counts, failure rates broken out by type (queries, grabs, RSS, auth), response times, and the deterministic health score — and returns its own 0–100 score with reasoning. The AI score replaces the deterministic score when available.
+
+If Ollama is not configured, not reachable, or returns an error, scoring falls back to the deterministic formula silently — AI is never required.
+
+```yaml
+prowlarr:
+  ollama:
+    url: http://192.168.1.125:11434      # Ollama API base URL
+    model: gemma4:latest                  # any model Ollama has pulled
+    timeout: 120                          # request timeout in seconds
+```
+
+| Setting | Purpose |
+|---|---|
+| `ollama.url` | Base URL of your Ollama instance (the `/api/generate` endpoint is appended automatically) |
+| `ollama.model` | Model name exactly as shown by `ollama list` |
+| `ollama.timeout` | How long to wait for a response before falling back to deterministic scoring (default 120) |
+
+Leave the entire `ollama:` block out (or set `url` to empty) to disable AI scoring entirely.
+
 ---
 
 ## Web UI

@@ -22,7 +22,15 @@ A quick-look view of every torrent in qBittorrent, independent of rules. Filter 
 
 ## Indexers
 
-The Prowlarr torrent-indexer health table — rank, name, average response time, success rate, malicious hits, and health score per indexer. **Rescore** refreshes the scores; **Reorder & Sync** applies the new priority order and pushes it to your connected apps. A per-indexer **Ignore** toggle pins an indexer at its current priority so the reorder leaves it alone. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
+The Prowlarr torrent-indexer health table — rank, name, average response time, success rate, malicious hits, and health score per indexer.
+
+Three actions:
+
+- **Refresh** — reloads the table with the most recently cached scores. No rescoring.
+- **Rescore** — recomputes deterministic scores and, if Ollama is configured, runs AI scoring in the background. A status message ("AI scoring in progress…") appears while the LLM processes; the table updates automatically when it finishes.
+- **Reorder & Sync** — reads cached scores (no rescoring), applies new priority order, and pushes it to your connected apps.
+
+A per-indexer **Ignore** toggle pins an indexer at its current priority so the reorder leaves it alone. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
 
 ---
 
@@ -36,7 +44,7 @@ Per-indexer grab and malicious-hit totals — total grabs, malicious count, and 
 
 A grouped section mirroring the \*arr apps' System menu.
 
-- **Status** — application info (version, Python, platform), scheduler state, storage usage (database and log size, free disk space), and a live connection check for every configured service.
+- **Status** — application info (version, Python, platform), scheduler state, storage usage (database and log size, free disk space), and a live connection check for every configured service (including Ollama when configured — shown as "Ollama (model-name)").
 - **Events** — the event log. A paginated, colour-coded view of the JSON Lines log with a level filter, auto-refresh, and a clear-log button. (This was previously called Logs.)
 
 ---
