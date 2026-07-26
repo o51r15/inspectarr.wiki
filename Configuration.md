@@ -112,9 +112,14 @@ prowlarr:
   history_window_days: 90
   min_grabs_before_scoring: 10
   scoring:
-    response_time_weight: 0.35
-    failure_rate_weight: 0.40
-    malicious_weight: 0.25
+    response_time_weight: 0.25
+    failure_rate_weight: 0.30
+    malicious_weight: 0.20
+    grab_success_weight: 0.25
+    auth_failure_mult: 3.0
+    grab_failure_mult: 2.0
+    query_failure_mult: 1.0
+    rss_failure_mult: 0.5
     backoff_penalty: 20
     malicious_penalty_per_hit: 10
 ```
@@ -125,7 +130,7 @@ prowlarr:
 | `reorder_interval_hours` | How often the auto-reorder runs |
 | `history_window_days` | Rolling window for response-time and failure-rate scoring |
 | `min_grabs_before_scoring` | Indexers with fewer history records than this show N/A instead of a score |
-| `scoring.*` | Relative weights for each scoring factor — see [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) |
+| `scoring.*` | Weights and multipliers for each scoring factor — see [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) |
 
 > **Note:** The `scoring` block is preserved when you save from the Settings page even though it has no form fields there. Edit those weights in `config.yaml` directly.
 

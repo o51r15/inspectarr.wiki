@@ -26,6 +26,7 @@ services:
   inspectarr:
     container_name: inspectarr
     image: ghcr.io/o51r15/inspectarr:latest
+    user: "1000:1000"
     restart: unless-stopped
     ports:
       - "8585:8585"
@@ -33,6 +34,11 @@ services:
       - /path/to/config:/app/config.yaml      # your config file
       - /path/to/data:/app/data               # SQLite + JSON log (persistent)
     environment:
+
+
+Set `user` to your host UID:GID (run `id -u` and `id -g`) so the container can write to mounted volumes. The repo's compose file uses `PUID`/`PGID` env vars defaulting to 1000.
+
+A `ghcr.io/o51r15/inspectarr:dev` image is built automatically on every push to `main` — use it to track the latest development build.
       - TZ=America/New_York
 ```
 

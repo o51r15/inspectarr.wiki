@@ -10,9 +10,10 @@ Each torrent indexer gets a 0â€“100% health score from four factors:
 
 | Factor | What it measures | Default weight |
 |---|---|---|
-| Response time | Rolling average query response time (faster is better) | 0.35 |
-| Failure rate | Share of successful queries in the history window | 0.40 |
-| Malicious hits | How many torrents from this indexer Inspectarr has flagged and deleted | 0.25 |
+| Response time | Logarithmic curve on rolling average query time (gentle on fast, harsh on slow) | 0.25 |
+| Failure rate | Weighted success rate — auth failures 3×, grab 2×, query 1×, RSS 0.5× | 0.30 |
+| Malicious rate | Ratio of malicious hits to total grabs (normalizes across indexer volumes) | 0.20 |
+| Grab success | Distinct grab success rate sub-score | 0.25 |
 | Backoff penalty | A flat deduction if the indexer is currently in Prowlarr's backoff state | âˆ’20 |
 
 The weights, the history window, and the per-hit malicious penalty are all configurable under `prowlarr.scoring` in [Configuration](Configuration).
@@ -22,6 +23,10 @@ Indexers with fewer history records than `min_grabs_before_scoring` show **N/A**
 ---
 
 ## AI-powered scoring (Ollama)
+
+### Selecting a model
+
+You can pick which Ollama model to use directly from the web UI: go to Settings ? Indexers and use the AI Model dropdown. It fetches the list of available models from your Ollama instance and saves your selection to config.yaml — no restart needed.
 
 When an [Ollama](https://ollama.com) instance is configured under `prowlarr.ollama` (see [Configuration](Configuration)), Inspectarr can hand the full picture of each indexer to a local LLM and let it produce the final health score. The AI receives all of the data the deterministic formula uses, plus additional per-type breakdowns (query failures, grab failures, RSS failures, auth failures) that the formula doesn't weight individually.
 

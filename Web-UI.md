@@ -1,4 +1,4 @@
-The web UI is served on port `8585` by default and is the primary way to run and monitor Inspectarr. The scheduler reloads `config.yaml` before every scan, so settings changes take effect on the next cycle without a restart (except `web.port`).
+The web UI is served on port `8585` by default and is the primary way to run and monitor Inspectarr. The layout is fully responsive and works on mobile. The scheduler reloads `config.yaml` before every scan, so settings changes take effect on the next cycle without a restart (except `web.port`).
 
 ---
 
