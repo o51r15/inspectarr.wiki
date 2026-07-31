@@ -53,18 +53,45 @@ rules:
 
 ---
 
+## Scanning
+
+Controls how and when Inspectarr checks for new torrents. Polling and webhooks are independent — you can use either or both.
+
+```yaml
+scanning:
+  polling:
+    enabled: true
+    interval_seconds: 300
+  webhooks:
+    enabled: false
+    secret: ""
+    scan_delay_seconds: 60
+```
+
+| Setting | Purpose |
+|---|---|
+| `scanning.polling.enabled` | Whether the scheduler polls on an interval (default `true`) |
+| `scanning.polling.interval_seconds` | Seconds between scheduled scans (default 300) |
+| `scanning.webhooks.enabled` | Accept incoming webhook push events from \*arr apps (default `false`) |
+| `scanning.webhooks.secret` | Shared secret for HMAC validation — leave empty to skip validation |
+| `scanning.webhooks.scan_delay_seconds` | Delay after receiving a webhook before scanning, to let the torrent connect to the swarm (default 60) |
+
+When webhooks are enabled, Inspectarr listens on `POST /webhook/sonarr`, `/webhook/radarr`, and `/webhook/lidarr`. Configure your \*arr app's Connect settings to point at these URLs. The webhook URLs are shown on the Scheduler page.
+
+> **Backward compatibility:** If you have `poll_interval_seconds` at the top level from an older config, it still works — the value is used as the default for `scanning.polling.interval_seconds`.
+
+---
+
 ## Behavior
 
 ```yaml
-on_arr_failure: delete        # "delete" or "abort"
-poll_interval_seconds: 300
+on_arr_failure: delete
 dry_run: false
 ```
 
 | Setting | Purpose |
 |---|---|
 | `on_arr_failure` | `delete` removes the torrent from qBittorrent even if the \*arr blocklist call fails; `abort` skips deletion and queues a retry |
-| `poll_interval_seconds` | How often the scheduler daemon scans (default 300) |
 | `dry_run` | `true` logs matches but takes no action — ideal for testing a new rule |
 
 ---
@@ -94,22 +121,37 @@ notifications:
     user_key: your_user_key
     notify_on: [action, error, startup, dry_run]
     priority: 0
+  digest:
+    enabled: false
+    use_ollama: false
+  summary:
+    enabled: false
+    schedule: daily
+    use_ollama: true
 ```
+
+| Setting | Purpose |
+|---|---|
+| `notifications.pushover.*` | Standard Pushover notification settings |
+| `notifications.digest.enabled` | Batch notifications into a single digest instead of sending individually |
+| `notifications.digest.use_ollama` | Use Ollama to generate a natural-language digest summary |
+| `notifications.summary.enabled` | Generate periodic summaries of recent activity |
+| `notifications.summary.schedule` | `daily` or `weekly` |
+| `notifications.summary.use_ollama` | Use Ollama for natural-language summary narration |
 
 ---
 
 ## Prowlarr
 
-Enables indexer health scoring, auto-reorder, and grab attribution. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) for the full explanation of each weight.
+Enables indexer health scoring, auto-reorder, auto-manage, and grab attribution. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) for the full explanation of each weight.
 
 ```yaml
 prowlarr:
   enabled: true
-  url: http://192.168.1.100:9696/prowlarr     # include base path if used
+  url: http://192.168.1.100:9696/prowlarr
   api_key: your_api_key
   base_priority: 10
   reorder_interval_hours: 24
-  history_window_days: 90
   min_grabs_before_scoring: 10
   scoring:
     response_time_weight: 0.25
@@ -124,37 +166,82 @@ prowlarr:
     malicious_penalty_per_hit: 10
 ```
 
+
 | Setting | Purpose |
 |---|---|
-| `base_priority` | Priority number given to the best-scoring torrent indexer; others count up from here. Keep it above your NZB indexers' priority numbers so they stay on top |
-| `reorder_interval_hours` | How often the auto-reorder runs |
-| `history_window_days` | Rolling window for response-time and failure-rate scoring |
-| `min_grabs_before_scoring` | Indexers with fewer history records than this show N/A instead of a score |
-| `scoring.*` | Weights and multipliers for each scoring factor — see [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) |
+| `prowlarr.enabled` | Master switch for indexer health scoring |
+| `prowlarr.url` | Prowlarr URL including any base path |
+| `prowlarr.api_key` | Prowlarr API key (Settings → General) |
+| `prowlarr.base_priority` | Priority assigned to the top-ranked indexer; others count up from here |
+| `prowlarr.reorder_interval_hours` | Hours between automatic priority reorders (default 24) |
+| `prowlarr.min_grabs_before_scoring` | Minimum history records before an indexer is scored (default 10) |
 
-> **Note:** The `scoring` block is preserved when you save from the Settings page even though it has no form fields there. Edit those weights in `config.yaml` directly.
+### Scoring weights
+
+Four weights that must sum to 1.0:
+
+| Weight | Default | Measures |
+|---|---|---|
+| `response_time_weight` | 0.25 | Average API response time |
+| `failure_rate_weight` | 0.30 | Weighted failure rate across failure types |
+| `malicious_weight` | 0.20 | Rate of malicious content served |
+| `grab_success_weight` | 0.25 | Ratio of successful grabs to total grabs |
+
+Failure type multipliers control how heavily each failure type counts toward the failure rate sub-score:
+
+| Multiplier | Default | Severity |
+|---|---|---|
+| `auth_failure_mult` | 3.0 | Auth failures — most severe |
+| `grab_failure_mult` | 2.0 | Grab failures |
+| `query_failure_mult` | 1.0 | Query failures (baseline) |
+| `rss_failure_mult` | 0.5 | RSS failures — least severe |
+
+Additional penalties:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `backoff_penalty` | 20 | Points deducted if the indexer is currently in Prowlarr backoff |
+| `malicious_penalty_per_hit` | 10 | Points deducted per confirmed malicious torrent |
 
 ### Ollama (AI scoring)
 
-Optionally point Inspectarr at a local [Ollama](https://ollama.com) instance to enable AI-powered health scoring. When configured, the LLM receives every indexer's full statistics — query counts, grab counts, failure rates broken out by type (queries, grabs, RSS, auth), response times, and the deterministic health score — and returns its own 0–100 score with reasoning. The AI score replaces the deterministic score when available.
-
-If Ollama is not configured, not reachable, or returns an error, scoring falls back to the deterministic formula silently — AI is never required.
+When configured, Ollama analyzes indexer data and produces an AI-powered health score. If Ollama is unreachable or not configured, the deterministic formula above is used automatically.
 
 ```yaml
-prowlarr:
   ollama:
-    url: http://192.168.1.125:11434      # Ollama API base URL
-    model: gemma4:latest                  # any model Ollama has pulled
-    timeout: 120                          # request timeout in seconds
+    url: http://192.168.1.125:11434
+    model: gemma3:latest
+    timeout: 120
+    cache_ttl_hours: 24
 ```
 
-| Setting | Purpose |
-|---|---|
-| `ollama.url` | Base URL of your Ollama instance (the `/api/generate` endpoint is appended automatically) |
-| `ollama.model` | Model name exactly as shown by `ollama list` |
-| `ollama.timeout` | How long to wait for a response before falling back to deterministic scoring (default 120) |
+| Setting | Default | Purpose |
+|---|---|---|
+| `ollama.url` | `""` | Ollama API endpoint |
+| `ollama.model` | `""` | Model name — must be set explicitly |
+| `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run |
+| `ollama.cache_ttl_hours` | 24 | How long to cache LLM scoring results before re-querying |
 
-Leave the entire `ollama:` block out (or set `url` to empty) to disable AI scoring entirely.
+### Auto-manage
+
+Automatically disables indexers that consistently score below a threshold and re-enables them after a cooldown. Auto-manage runs after every scan cycle independently of the reorder interval.
+
+```yaml
+  auto_manage:
+    enabled: false
+    disable_threshold: 30.0
+    consecutive_runs: 3
+    cooldown_hours: 24
+```
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `auto_manage.enabled` | `false` | Enable automatic disable/re-enable |
+| `auto_manage.disable_threshold` | 30.0 | Health score below which an indexer is flagged |
+| `auto_manage.consecutive_runs` | 3 | Must score below threshold this many consecutive cycles before being disabled |
+| `auto_manage.cooldown_hours` | 24 | Hours before a disabled indexer is automatically re-enabled |
+
+You can always manually override from the [Indexers](http://localhost:8585/indexers) page.
 
 ---
 
@@ -170,29 +257,33 @@ web:
     password: changeme
 ```
 
-| Setting | Purpose |
-|---|---|
-| `web.port` | Web UI port (default 8585). **Changing this requires a restart** |
-| `web.scheduler_autostart` | `true` starts the scheduler automatically on launch |
-| `web.auth.*` | HTTP basic auth — see [Authentication](Authentication) |
+| Setting | Default | Purpose |
+|---|---|---|
+| `web.port` | 8585 | HTTP port for the web UI (**requires restart** to change) |
+| `web.scheduler_autostart` | `false` | Start the scan scheduler automatically when the web UI launches |
+| `web.auth.enabled` | `false` | Password-protect the web UI |
+| `web.auth.username` | `admin` | Login username |
+| `web.auth.password` | `changeme` | Login password |
 
 ---
 
 ## Advanced
 
+These settings rarely need changing.
+
 ```yaml
 logging:
   log_file: ./data/inspectarr.log.json
   retention_days: 30
-  level: INFO              # set to DEBUG for verbose output
+  level: INFO
 
 state:
   db_file: ./data/inspectarr.db
 ```
 
-| Setting | Purpose |
-|---|---|
-| `logging.log_file` | Path to the JSON Lines event log |
-| `logging.retention_days` | Records and log entries older than this are pruned on startup |
-| `logging.level` | `INFO` or `DEBUG` |
-| `state.db_file` | Path to the SQLite database |
+| Setting | Default | Purpose |
+|---|---|---|
+| `logging.log_file` | `./data/inspectarr.log.json` | Path to the JSON Lines log file |
+| `logging.retention_days` | 30 | Days before old log entries and state records are pruned |
+| `logging.level` | `INFO` | `DEBUG` for verbose output |
+| `state.db_file` | `./data/inspectarr.db` | Path to the SQLite state database |

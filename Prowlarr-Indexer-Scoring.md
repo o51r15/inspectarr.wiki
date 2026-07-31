@@ -1,112 +1,81 @@
-When Prowlarr is enabled, Inspectarr scores each of your **torrent** indexers by health, automatically reorders them so the best ones are searched first, and tracks how many torrents each indexer has served and how many turned out to be malicious. NZB indexers are left alone.
+Inspectarr can score your torrent indexers by health and automatically reorder them in Prowlarr so the best performers get the highest priority. NZB indexers are never touched.
 
-This is optional — Inspectarr's core detection works without Prowlarr. Scoring just adds a feedback loop that demotes indexers serving slow, failing, or malicious results.
+## How it works
 
----
+1. **Data collection** — Inspectarr pulls stats from Prowlarr's API: average response time, query/grab/RSS/auth counts and failures, and backoff status. It also tracks malicious content hits from its own scan results.
+2. **Scoring** — Each indexer gets a health score from 0–100% based on four weighted sub-scores plus penalties and trend data.
+3. **Reorder** — The healthiest indexer is assigned `base_priority`, the next gets `base_priority + 1`, and so on. Ignored indexers keep their current priority.
+4. **Auto-manage** — Optionally, indexers that consistently score below a threshold are automatically disabled, then re-enabled after a cooldown.
 
-## The health score
+## Health score formula
 
-Each torrent indexer gets a 0–100% health score from four factors:
+```
+Health = rt×w_rt + fr×w_fr + m×w_m + gr×w_gr − backoff − trend
+```
 
-| Factor | What it measures | Default weight |
+Clamped to [0, 100].
+
+### Sub-scores
+
+| Sub-score | Weight | Formula | Notes |
+|---|---|---|---|
+| Response time (`rt`) | 0.25 | `100 × (1 − log(1+avg_ms) / log(1+5000))` | Logarithmic curve — gentle on fast indexers, harsh on slow ones |
+| Failure rate (`fr`) | 0.30 | `(1 − weighted_failure_rate) × 100` | Weighted across failure types (see multipliers below) |
+| Malicious (`m`) | 0.20 | `100 − (malicious_hits/grabs) × 100 × penalty_per_hit` | Uses malicious *rate*, not raw count |
+| Grab success (`gr`) | 0.25 | `grab_success_rate × 100` | Successful grabs ÷ total grabs |
+
+### Failure type multipliers
+
+Not all failures are equal. Auth failures are weighted 6× more heavily than RSS failures:
+
+| Type | Multiplier | Rationale |
 |---|---|---|
-| Response time | Logarithmic curve on rolling average query time (gentle on fast, harsh on slow) | 0.25 |
-| Failure rate | Weighted success rate � auth failures 3�, grab 2�, query 1�, RSS 0.5� | 0.30 |
-| Malicious rate | Ratio of malicious hits to total grabs (normalizes across indexer volumes) | 0.20 |
-| Grab success | Distinct grab success rate sub-score | 0.25 |
-| Backoff penalty | A flat deduction if the indexer is currently in Prowlarr's backoff state | −20 |
+| Auth | 3.0 | Indexer is fundamentally broken |
+| Grab | 2.0 | Direct impact on downloads |
+| Query | 1.0 | Baseline |
+| RSS | 0.5 | Least impactful |
 
-The weights, the history window, and the per-hit malicious penalty are all configurable under `prowlarr.scoring` in [Configuration](Configuration).
+### Penalties
 
-Indexers with fewer history records than `min_grabs_before_scoring` show **N/A** instead of a score — there isn't enough data to judge them yet.
-
----
-
-## AI-powered scoring (Ollama)
-
-### Selecting a model
-
-You can pick which Ollama model to use directly from the web UI: go to Settings ? Indexers and use the AI Model dropdown. It fetches the list of available models from your Ollama instance and saves your selection to config.yaml � no restart needed.
-
-When an [Ollama](https://ollama.com) instance is configured under `prowlarr.ollama` (see [Configuration](Configuration)), Inspectarr can hand the full picture of each indexer to a local LLM and let it produce the final health score. The AI receives all of the data the deterministic formula uses, plus additional per-type breakdowns (query failures, grab failures, RSS failures, auth failures) that the formula doesn't weight individually.
-
-The AI scores on a fixed rubric:
-
-| Category | Max points | What it evaluates |
+| Penalty | Default | Effect |
 |---|---|---|
-| Reliability | 40 | Failure rates across all request types |
-| Performance | 25 | Response time relative to peers |
-| Trust | 25 | Malicious content history |
-| Availability | 10 | Backoff state and overall uptime |
+| `backoff_penalty` | 20 | Flat deduction if the indexer is in Prowlarr's backoff state |
+| `malicious_penalty_per_hit` | 10 | Multiplied by the malicious rate in the malicious sub-score |
 
-### When AI scoring runs
+### Trend
 
-AI scoring **only** runs when you click the **Rescore** button on the Indexers page, or during a scheduled auto-reorder. It never runs on page load or on Refresh — those only show the most recently cached scores.
+Inspectarr records each indexer's health score over time. The trend value (positive = improving, negative = declining) is added directly to the raw score before clamping. This means an indexer on a downward trend gets penalized even if its current metrics look okay, and a recovering indexer gets a small boost.
 
-### Fallback behaviour
+## AI scoring (Ollama)
 
-If Ollama is unreachable, the model errors, or the response can't be parsed, the deterministic score is kept. AI failure never crashes the scoring pipeline or blocks a reorder.
+When an Ollama endpoint and model are configured under `prowlarr.ollama`, Inspectarr sends all indexer data in a single batch to the LLM, which returns its own health scores and reasoning. The AI scores replace the deterministic ones.
 
-### Score caching
+If Ollama is unreachable or returns an error, the deterministic scores are used automatically — no manual intervention needed.
 
-Both deterministic and AI scores are cached in the SQLite database. The **Reorder & Sync** action reads cached scores directly — it never rescores. This keeps reorder fast regardless of whether AI is enabled.
+**LLM result caching:** To avoid hammering Ollama on every rescore, results are cached using a content hash of the input data. If the indexer stats haven't changed, the cached AI scores are reused until `cache_ttl_hours` expires (default 24 hours).
 
----
+## Auto-manage
 
-## Auto-reorder
+When `prowlarr.auto_manage.enabled` is `true`, Inspectarr runs auto-manage checks after every scan cycle (independent of the reorder interval):
 
-On the `reorder_interval_hours` schedule (and whenever you click Reorder & Sync), Inspectarr sorts your torrent indexers by health score and writes new priority numbers to Prowlarr. The best-scoring indexer gets `base_priority`; the rest count up from there.
+1. If an indexer scores below `disable_threshold` for `consecutive_runs` consecutive cycles, it is automatically disabled in Prowlarr.
+2. After `cooldown_hours`, if the indexer's score has recovered above the threshold, it is automatically re-enabled.
 
-Set `base_priority` **above** your NZB indexers' priority numbers so the NZB indexers always stay on top — Inspectarr only manages the torrent indexers and won't move them above that line.
+You can always manually enable or disable an indexer from the [Indexers](http://localhost:8585/indexers) page — manual overrides are respected.
 
-> **Note:** Priority writes to Prowlarr use `forceSave=true`. Without it, Prowlarr runs a live connectivity test on every priority change and rejects the write for any unreachable indexer — which are exactly the ones most in need of demotion. Inspectarr sets this automatically.
+## Position model
 
-### Reorder & Sync
+Inspectarr uses a two-tier position model:
 
-The Indexers page has a **Reorder & Sync** button. It does two things: reorders the indexers by score, then issues Prowlarr's `ApplicationIndexerSync` command so the new order is pushed out to every connected app (Sonarr, Radarr, Lidarr, etc.).
+- **Protocol filter** — NZB indexers are filtered out at the data layer (`protocol == "torrent"`). They are never scored, reordered, or touched.
+- **Ignored** — Check the "Ignore" box on the Indexers page to lock a torrent indexer at its current priority. Ignored indexers are skipped during reorder; free indexers fill the remaining priority numbers around them.
 
----
+## Indexers page
 
-## Grab attribution
+The web UI Indexers page shows all torrent indexers with their current scores. Actions available:
 
-This is how an indexer earns a "malicious hit." When Inspectarr deletes a bad torrent, it needs to know which indexer served it. That information isn't in Prowlarr's own history (which only records RSS events) — it lives in the \*arr's grab history.
-
-So Inspectarr queries the relevant \*arr for the torrent's hash, reads the `indexer` field from the `grabbed` event, and matches it back to the Prowlarr indexer. That indexer's malicious-hit counter goes up, which lowers its malicious score, which pushes it down the next reorder.
-
-### The "(Prowlarr)" naming quirk
-
-When Prowlarr syncs an indexer to a connected app, the app appends `(Prowlarr)` to the indexer's name. So Radarr's history shows `TorrentProject2 (Prowlarr)` while Prowlarr's own indexer list calls it `TorrentProject2`. Inspectarr normalizes this suffix away before matching — you don't need to do anything, but it's worth knowing if you're reading raw history yourself.
-
-### Attribution requires an \*arr grab
-
-Attribution only works for torrents the \*arr grabbed through its normal search flow, because that's what creates the history entry. A torrent you add to qBittorrent by hand, or grab directly from Prowlarr's own search UI, bypasses the \*arr and has no history record — Inspectarr can still detect and delete it, but it can't attribute it to an indexer. This is a limitation of where the data lives, not a bug.
-
----
-
-## Stats
-
-The [Web UI](Web-UI) Stats page rolls this up per indexer:
-
-| Column | Meaning |
-|---|---|
-| Total Grabs | How many distinct torrents this indexer has served (counted once per torrent, on first sight) |
-| Malicious | How many of those were flagged and deleted |
-| % Malicious | Malicious divided by total grabs |
-
-Stats accumulate going forward from when attribution first runs — torrents already sitting in qBittorrent before then aren't counted until they're seen on a scan.
-
----
-
-## Prowlarr API endpoints used
-
-For reference, scoring and attribution rely on these Prowlarr endpoints:
-
-| Endpoint | Use |
-|---|---|
-| `GET /api/v1/indexer` | Full indexer list with priorities |
-| `PUT /api/v1/indexer/{id}` | Writes a new priority (with `forceSave=true`) |
-| `GET /api/v1/indexerstats` | Per-indexer average response time and query/failure counts — the source for scoring |
-| `GET /api/v1/indexerstatus` | Backoff state for failing indexers |
-| `POST /api/v1/command` (`ApplicationIndexerSync`) | Pushes indexer order to connected apps |
-
-> **Note:** The `indexerId` filter on Prowlarr's `/history` endpoint is silently ignored, which is why per-indexer scoring data comes from `/indexerstats` instead.
+- **Rescore** — Recalculates health scores without changing anything in Prowlarr
+- **Reorder & Sync** — Applies scores as Prowlarr priorities, then syncs the new order to Sonarr, Radarr, and Whisparr
+- **Ignore toggle** — Locks an indexer at its current priority
+- **Reset** — Clears grabs, malicious hits, and cached scores for an indexer
+- **Enable/Disable** — Manually toggle an indexer's enabled state in Prowlarr

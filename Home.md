@@ -1,27 +1,43 @@
-Welcome to the Inspectarr wiki. Inspectarr is a self-hosted torrent watchdog for the \*arr ecosystem. It polls qBittorrent, detects fake or malicious downloads that match configurable rules (for example an `.exe` masquerading as a TV episode), blocklists them in Sonarr, Radarr, or Lidarr so the release is never retried, deletes the torrent and its files, and notifies you via Pushover.
+Welcome to the **Inspectarr** wiki — a torrent watchdog for *arr ecosystems.
 
-It also scores your Prowlarr torrent indexers by health — response time, failure rate, and malicious content served — automatically reorders them so your best indexers are searched first, and tracks per-indexer grab and malicious-hit statistics over time. When a local [Ollama](https://ollama.com) instance is configured, AI-powered scoring gives the LLM the final say on each indexer's health.
+Inspectarr watches your qBittorrent categories for bad downloads (wrong extensions, suspicious filenames, undersized files), blocklists them in Sonarr / Radarr / Lidarr, deletes the torrent, and notifies you via Pushover. Scans can be triggered by polling, incoming webhooks from your *arr apps, or both.
 
-The [FAQ](FAQ) is a good place to start if you're new. For setup, see [Installation](Installation).
+It also scores your Prowlarr torrent indexers by health — response time, weighted failure rate, malicious content, grab success, and historical trend — then automatically reorders them so your best indexers are searched first. Indexers that consistently score below a threshold are automatically disabled and re-enabled after a cooldown. Optionally uses a local Ollama LLM for AI-powered scoring with content-hash caching.
 
----
+## Key features
 
-## Getting started
+- Bad torrent detection with configurable rules per category
+- Automatic blocklist + delete + retry
+- Webhook and polling scan triggers
+- Prowlarr indexer health scoring with auto-reorder and auto-manage
+- Optional AI scoring via Ollama with LLM result caching
+- Ollama-narrated notification digests and periodic log summaries
+- Full web UI with dashboard, scheduler, indexer health, stats, settings, backups, tasks, and update checker
+- Mobile responsive design
+- Docker-native with non-root container support
+- CLI daemon mode for headless operation
 
-- [Installation](Installation) — Docker, systemd, and bare-Python setup; updating
-- [Configuration](Configuration) — every config option explained
-- [Rules](Rules) — how detection rules work and how to write them
-- [FAQ](FAQ) — common questions about detection, blocklisting, and attribution
+## Wiki pages
 
-## Core features
+- [Configuration](Configuration) — every `config.yaml` option explained
+- [Rules](Rules) — how detection rules work
+- [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) — health score formula, AI scoring, auto-manage
+- [Web UI](Web-UI) — page-by-page guide to the web interface
+- [Notifications](Notifications) — Pushover setup, digests, and summaries
+- [Docker](Docker) — image tags, compose examples, non-root setup
+- [CLI](CLI) — command-line flags and daemon mode
 
-- [Detection and Actions](Detection-and-Actions) — what Inspectarr looks for and what it does when it finds a match
-- [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) — health scoring, auto-reorder, and the grab/malicious stats
-- [Web UI](Web-UI) — a tour of the dashboard and every page
-- [Notifications](Notifications) — Pushover setup and event types
+## Quick start
 
-## Reference
+```bash
+cp config.example.yaml config.yaml   # edit with your URLs and credentials
+docker compose up -d
+```
 
-- [CLI Usage](CLI-Usage) — running one-off scans and flags
-- [Authentication](Authentication) — enabling HTTP basic auth on the web UI
-- [Troubleshooting](Troubleshooting) — diagnosing detection, attribution, and connection problems
+Open `http://your-server:8585`, configure your settings, then start the scheduler from the dashboard.
+
+## Links
+
+- [GitHub repo](https://github.com/o51r15/inspectarr)
+- [Releases](https://github.com/o51r15/inspectarr/releases)
+- [Issues](https://github.com/o51r15/inspectarr/issues)
