@@ -4,12 +4,41 @@ All configuration lives in `config.yaml`. The repo ships a fully annotated `conf
 
 ## Connections
 
+### Torrent Client
+
+Inspectarr supports three torrent clients. Set `torrent_client` to choose which one to use, then configure the matching block. Only one client is active at a time. The Settings UI shows fields for the active client only.
+
 ```yaml
+torrent_client: qbittorrent   # qbittorrent | transmission | deluge
+
 qbittorrent:
   url: http://192.168.1.100:8080
   username: admin
   password: changeme
 
+transmission:
+  url: http://192.168.1.100:9091
+  username: ""
+  password: ""
+
+deluge:
+  url: http://192.168.1.100:8112
+  password: ""
+```
+
+| Setting | Purpose |
+|---|---|
+| `torrent_client` | Which torrent client to use: `qbittorrent` (default), `transmission`, or `deluge` |
+| `qbittorrent.url` | qBittorrent Web UI URL including port |
+| `qbittorrent.username` / `password` | qBittorrent Web UI credentials |
+| `transmission.url` | Transmission RPC URL (default port 9091) |
+| `transmission.username` / `password` | Transmission RPC credentials (optional — leave empty if no auth) |
+| `deluge.url` | Deluge Web UI URL (default port 8112) |
+| `deluge.password` | Deluge Web UI password (default: `deluge`) |
+
+### *arr Apps
+
+```yaml
 arrs:
   sonarr:
     enabled: true
@@ -27,8 +56,6 @@ arrs:
 
 | Setting | Purpose |
 |---|---|
-| `qbittorrent.url` | qBittorrent Web UI URL including port |
-| `qbittorrent.username` / `password` | qBittorrent Web UI credentials |
 | `arrs.<app>.enabled` | Whether this \*arr client is active |
 | `arrs.<app>.url` | The \*arr URL, **including any base path** (e.g. `/radarr`) |
 | `arrs.<app>.api_key` | Found in the \*arr under Settings → General |
@@ -111,16 +138,17 @@ When an \*arr call fails and `on_arr_failure` is `abort`, the torrent is queued 
 
 ## Notifications
 
-See [Notifications](Notifications) for Pushover setup.
+Inspectarr uses [Apprise](https://github.com/caronc/apprise) for notifications, supporting Pushover, Telegram, Discord, email, and [100+ services](https://github.com/caronc/apprise/wiki). See [Notifications](Notifications) for setup details and URL examples.
 
 ```yaml
 notifications:
-  pushover:
+  apprise:
     enabled: true
-    app_token: your_app_token
-    user_key: your_user_key
+    urls:
+      - pover://user@token              # Pushover
+      - tgram://bottoken/ChatID         # Telegram
+      - discord://webhook_id/token      # Discord
     notify_on: [action, error, startup, dry_run]
-    priority: 0
   digest:
     enabled: false
     use_ollama: false
@@ -132,7 +160,9 @@ notifications:
 
 | Setting | Purpose |
 |---|---|
-| `notifications.pushover.*` | Standard Pushover notification settings |
+| `notifications.apprise.enabled` | Master switch for notifications |
+| `notifications.apprise.urls` | List of [Apprise URLs](https://github.com/caronc/apprise/wiki) — one per notification service |
+| `notifications.apprise.notify_on` | Event types that trigger a notification: `action`, `error`, `startup`, `dry_run` |
 | `notifications.digest.enabled` | Batch notifications into a single digest instead of sending individually |
 | `notifications.digest.use_ollama` | Use Ollama to generate a natural-language digest summary |
 | `notifications.summary.enabled` | Generate periodic summaries of recent activity |

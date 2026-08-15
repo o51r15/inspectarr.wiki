@@ -1,31 +1,43 @@
-Inspectarr sends notifications through [Pushover](https://pushover.net/). Notifications are optional; configure them under Settings → Notifications or in `config.yaml`.
+Inspectarr sends notifications through [Apprise](https://github.com/caronc/apprise), which supports Pushover, Telegram, Discord, email, and [100+ services](https://github.com/caronc/apprise/wiki). Notifications are optional; configure them under Settings → Notifications or in `config.yaml`.
 
 ---
 
 ## Setup
 
-You'll need two values from your Pushover account:
-
-- An **application token** — create an application at [pushover.net/apps/build](https://pushover.net/apps/build).
-- Your **user key** — shown on your [Pushover dashboard](https://pushover.net/).
+Add one or more [Apprise URLs](https://github.com/caronc/apprise/wiki) to the `urls` list. Each URL targets a different notification service.
 
 ```yaml
 notifications:
-  pushover:
+  apprise:
     enabled: true
-    app_token: your_app_token
-    user_key: your_user_key
+    urls:
+      - pover://user@token              # Pushover
+      - tgram://bottoken/ChatID         # Telegram
+      - discord://webhook_id/token      # Discord
     notify_on: [action, error, startup, dry_run]
-    priority: 0
 ```
 
-The Settings page has a **Test Notification** button that sends a test push to confirm your credentials work before you rely on them.
+See the [Apprise wiki](https://github.com/caronc/apprise/wiki) for the full list of supported URL schemes.
+The Settings page has a **Test Notification** button that sends a test push to confirm your URLs work before you rely on them.
+
+---
+
+## Common Apprise URL examples
+
+| Service | URL format |
+|---|---|
+| Pushover | `pover://user@token` |
+| Telegram | `tgram://bottoken/ChatID` |
+| Discord | `discord://webhook_id/token` |
+| Slack | `slack://tokenA/tokenB/tokenC/#channel` |
+| Email (SMTP) | `mailto://user:pass@smtp.example.com` |
+| Gotify | `gotify://hostname/token` |
 
 ---
 
 ## Event types
 
-`notify_on` controls which events trigger a push. Include only the ones you care about.
+`notify_on` controls which events trigger a notification. Include only the ones you care about.
 
 | Event | Fires when |
 |---|---|
@@ -36,13 +48,30 @@ The Settings page has a **Test Notification** button that sends a test push to c
 
 ---
 
-## Priority
+## Digest
+
+Batch individual notifications into a single summary instead of sending one per event.
 
 ```yaml
-priority: 0
+  digest:
+    enabled: false
+    use_ollama: false
 ```
 
-Maps to Pushover's priority scale: `-2` silent, `-1` quiet, `0` normal, `1` high, `2` emergency. Most people leave this at `0`, or use `1` for `action` events so a caught malicious torrent gets your attention.
+When `use_ollama` is enabled, the digest is narrated by your configured Ollama model for a more natural-language summary.
+
+---
+
+## Periodic summary
+
+Generate a daily or weekly summary of recent activity.
+
+```yaml
+  summary:
+    enabled: false
+    schedule: daily        # "daily" or "weekly"
+    use_ollama: true
+```
 
 ---
 
