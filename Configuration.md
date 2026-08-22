@@ -235,10 +235,11 @@ Additional penalties:
 
 ### Ollama (AI scoring)
 
-When configured, Ollama analyzes indexer data and produces an AI-powered health score. If Ollama is unreachable or not configured, the deterministic formula above is used automatically.
+When enabled and configured, Ollama analyzes indexer data and produces an AI-powered health score. If AI is switched off, unreachable, or not configured, the deterministic formula above is used automatically.
 
 ```yaml
   ollama:
+    enabled: false
     url: http://192.168.1.125:11434
     model: gemma3:latest
     timeout: 120
@@ -247,7 +248,8 @@ When configured, Ollama analyzes indexer data and produces an AI-powered health 
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `ollama.url` | `""` | Ollama API endpoint. Blank disables every AI feature. |
+| `ollama.enabled` | `false` | **Master switch for every AI feature.** While false, no Ollama request is made at all and the other keys here are ignored. Existing installs that had a URL configured before this key existed stay enabled. |
+| `ollama.url` | `""` | Ollama API endpoint. |
 | `ollama.model` | `""` | Model name — must pass [validation](AI-and-Model-Validation) before it can be selected |
 | `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run. 300 is safer if models load cold. |
 | `ollama.cache_ttl_hours` | 24 | How long an AI result is reused. The cache key includes the model and system prompt, so changing either always rescores. |

@@ -50,7 +50,7 @@ Panes down the left, one **Save Configuration** button. Changes are written to `
 | **Rules** | The rule builder, plus **Remediation & Severity** — the two thresholds, quarantine timeout, and timeout action |
 | **Prowlarr** | Connection, scoring weights, auto-manage |
 | **Notifications** | Apprise URLs, event types, digest and periodic summary |
-| **AI** | Ollama URL and timeout, model selection and validation, cache TTL, system prompt |
+| **AI** | The **Enable AI features** master switch (off by default), then Ollama URL and timeout, model selection and validation, cache TTL, system prompt |
 | **General** | Behaviour, dry run, scan triggers, retry, web UI authentication |
 | **Advanced** | Logging, state, and less-common options |
 | **Backups** | Snapshot and restore `config.yaml` and the state database |

@@ -53,7 +53,9 @@ In the `data/` directory: `inspectarr.db` (SQLite — processed hashes, retry qu
 
 ## Do I need Ollama or any AI for this?
 
-No. Detection, severity grading, quarantine, and remediation are entirely deterministic — no model is ever consulted. Ollama is optional and only affects [indexer scoring](AI-and-Model-Validation) and notification summaries. Leave the Ollama URL blank and everything else works unchanged.
+No, and it ships off. Detection, severity grading, quarantine, and remediation are entirely deterministic — no model is ever consulted. Ollama is optional and only affects [indexer scoring](AI-and-Model-Validation) and notification summaries.
+
+AI is controlled by a single **Enable AI features** switch under Settings → AI. While it is off, Inspectarr never contacts an Ollama server at all.
 
 ## How do I know a model actually works before relying on it?
 

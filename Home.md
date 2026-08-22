@@ -34,7 +34,7 @@ Then open `http://your-server:8585` and start the scheduler from the dashboard.
 
 **Indexer intelligence**
 - [Prowlarr health scoring](Prowlarr-Indexer-Scoring) with auto-reorder and auto-manage
-- Optional [AI scoring](AI-and-Model-Validation) via Ollama, with model validation before a model can be used
+- Optional [AI scoring](AI-and-Model-Validation) via Ollama — off by default, behind a single switch, with model validation before a model can be used
 - Malicious-content attribution back to the serving indexer
 
 **Operations**

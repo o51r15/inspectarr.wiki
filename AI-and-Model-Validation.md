@@ -1,16 +1,40 @@
-AI is entirely optional. Inspectarr scores indexers with a deterministic weighted formula on its own, and [detection and remediation](Quarantine-and-Severity) never consult a model at all. Ollama adds an advisory overlay on top of indexer scoring, plus natural-language notification digests.
+AI is entirely optional and **off by default**. Inspectarr scores indexers with a deterministic weighted formula on its own, and [detection, severity and remediation](Quarantine-and-Severity) never consult a model at all. Ollama adds an advisory overlay on top of indexer scoring, plus natural-language notification digests.
 
-Leave the Ollama URL blank and everything else works unchanged.
+---
+
+## The master switch
+
+**Settings → AI** opens with an **Enable AI features** toggle. Everything else on the page depends on it.
+
+While it is off:
+
+- indexer AI scoring is skipped and unavailable on the Indexers page
+- AI notification digests and periodic summaries are skipped
+- **no request is ever made to an Ollama server**
+- the rest of the AI settings, and the Ollama options on the Notifications page, are greyed out
+
+Turning it off does **not** erase anything. Your URL, model and system prompt stay on disk, so switching back on restores exactly what you had.
+
+Detection, severity grading, quarantine and remediation are unaffected either way — none of them use AI.
+
+```yaml
+prowlarr:
+  ollama:
+    enabled: false     # master switch; ships off
+```
+
+> **Upgrading?** If AI was already working before this switch existed, it stays on — a configured URL is treated as enabled unless you say otherwise. Only new installs start disabled.
 
 ---
 
 ## Setup
 
-Everything lives under **Settings → AI**.
+Turn the switch on first; the fields below stay disabled until you do.
 
 | Setting | Purpose |
 |---|---|
-| **Ollama URL** | Base URL of your Ollama server, e.g. `http://192.168.1.10:11434`. Blank disables all AI features. |
+| **Enable AI features** | Master switch. Off by default. |
+| **Ollama URL** | Base URL of your Ollama server, e.g. `http://192.168.1.10:11434`. |
 | **Timeout** | Hard cutoff per scoring run, in seconds. Allow extra on the first run after a model swap — the model has to load. |
 | **Model** | Which model performs scoring. Populated live from Ollama. |
 | **Cache TTL** | How long an AI result is reused for identical input. |
@@ -22,6 +46,7 @@ A **Test Connection** button confirms the URL before you rely on it.
 ```yaml
 prowlarr:
   ollama:
+    enabled: true
     url: "http://192.168.1.10:11434"
     model: "qwen2.5:7b-instruct"
     timeout: 300
@@ -88,7 +113,7 @@ Measured against 39 indexers, the scoring prompt is roughly **5,700 tokens**. A 
 
 ## AI notifications
 
-Independently of scoring, Ollama can narrate notification digests and periodic summaries — `notifications.digest.use_ollama` and `notifications.summary.use_ollama`. Both controls are disabled on the Notifications page until an Ollama URL is configured. See [Notifications](Notifications).
+Independently of scoring, Ollama can narrate notification digests and periodic summaries — `notifications.digest.use_ollama` and `notifications.summary.use_ollama`. Both controls are disabled on the Notifications page until AI is enabled and an Ollama URL is configured. See [Notifications](Notifications).
 
 ---
 
