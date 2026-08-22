@@ -17,7 +17,7 @@ python3 inspectarr.py --daemon           # continuous scan loop (poll_interval_s
 | `--config <path>` | Load config from a non-default location |
 | `--dry-run` | Override `dry_run` to `true` for this run — log matches, take no action |
 | `--retry-now` | Process any due entries in the retry queue before running the scan |
-| `--daemon` | Run a continuous scan loop instead of single-shot, with graceful SIGINT/SIGTERM handling |
+| `--daemon` | Run a continuous scan loop instead of single-shot, with graceful SIGINT/SIGTERM handling. Also processes retries and quarantine timeouts each cycle, exactly as the web scheduler does. |
 
 ---
 

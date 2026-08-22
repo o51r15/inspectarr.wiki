@@ -24,7 +24,12 @@ Turn on Dry Run (globally in Settings → General, or with `--dry-run` on the CL
 
 ## Will Inspectarr delete good torrents?
 
-Only if a rule matches one. The most common cause of an unexpected deletion is an overly broad rule — a `bad_filename_patterns` entry of `.*` matches everything, for instance. Test rules with Dry Run first. Inspectarr never touches torrents in categories no rule watches.
+It only acts on rule matches, so the honest answer depends on your rules. Two things reduce the risk:
+
+- **Dry Run** shows what would happen without doing it. Always start here.
+- **[Quarantine](Quarantine-and-Severity)** gives you a middle ground. Every catch is graded by severity, and you can choose a threshold below which catches are paused and held for review instead of deleted — so an `.exe` is removed on sight while a `.rar`-only match waits for you to look at it.
+
+By default there is no quarantine band and everything flagged is deleted immediately, which is the behaviour Inspectarr has always had. Opening a review band is opt-in.
 
 ## What happens if an \*arr is down when a bad torrent is found?
 
@@ -45,3 +50,11 @@ Yes. Clone the repo, `pip install -r requirements.txt`, and run `python3 web.py`
 ## Where is my data stored?
 
 In the `data/` directory: `inspectarr.db` (SQLite — processed hashes, retry queue, run history, indexer stats, attribution) and `inspectarr.log.json` (the event log). Mount `data/` as a volume so it survives container recreation.
+
+## Do I need Ollama or any AI for this?
+
+No. Detection, severity grading, quarantine, and remediation are entirely deterministic — no model is ever consulted. Ollama is optional and only affects [indexer scoring](AI-and-Model-Validation) and notification summaries. Leave the Ollama URL blank and everything else works unchanged.
+
+## How do I know a model actually works before relying on it?
+
+Validate it. **Settings → AI → Validate** runs three tests against a candidate model, sized to your real indexer count, and a model that fails cannot be applied by accident. See [AI & Model Validation](AI-and-Model-Validation).

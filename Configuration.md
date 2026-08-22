@@ -247,10 +247,16 @@ When configured, Ollama analyzes indexer data and produces an AI-powered health 
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `ollama.url` | `""` | Ollama API endpoint |
-| `ollama.model` | `""` | Model name — must be set explicitly |
-| `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run |
-| `ollama.cache_ttl_hours` | 24 | How long to cache LLM scoring results before re-querying |
+| `ollama.url` | `""` | Ollama API endpoint. Blank disables every AI feature. |
+| `ollama.model` | `""` | Model name — must pass [validation](AI-and-Model-Validation) before it can be selected |
+| `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run. 300 is safer if models load cold. |
+| `ollama.cache_ttl_hours` | 24 | How long an AI result is reused. The cache key includes the model and system prompt, so changing either always rescores. |
+| `ollama.update_check_hours` | 24 | How often to check whether the model behind this name has been replaced. `0` disables. |
+| `ollama.system_prompt` | `""` | Custom scoring prompt. Empty uses the built-in default. |
+
+All of these are editable under **Settings → AI**, which also validates a model before letting you use it. See [AI & Model Validation](AI-and-Model-Validation).
+
+> **Context size matters.** The scoring prompt is roughly 5,700 tokens at 39 indexers. A 4k-context model cannot hold it and will return fabricated scores rather than an error. 8k is the practical minimum; 16k is comfortable.
 
 ### Auto-manage
 
@@ -272,6 +278,40 @@ Automatically disables indexers that consistently score below a threshold and re
 | `auto_manage.cooldown_hours` | 24 | Hours before a disabled indexer is automatically re-enabled |
 
 You can always manually override from the [Indexers](http://localhost:8585/indexers) page.
+
+---
+
+## Remediation
+
+Controls what happens when a rule matches. Every finding is graded, the worst grade wins, and two thresholds split that grade into three outcomes. Full explanation in [Quarantine & Severity](Quarantine-and-Severity).
+
+```yaml
+remediation:
+  min_severity: LOW                    # act at or above this
+  remediate_at: LOW                    # delete at or above this
+  quarantine_timeout_minutes: 0        # 0 = hold indefinitely
+  quarantine_timeout_action: release   # "release" or "remediate"
+  severity_overrides: {}
+```
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `remediation.min_severity` | `LOW` | Lowest severity that is acted on. Anything below is recorded only. |
+| `remediation.remediate_at` | `LOW` | Lowest severity that is deleted. Between the two, catches are quarantined. |
+| `remediation.quarantine_timeout_minutes` | 0 | How long a hold lasts. `0` holds indefinitely. |
+| `remediation.quarantine_timeout_action` | `release` | What an elapsed timeout does — `release` resumes, `remediate` deletes. |
+| `remediation.severity_overrides` | `{}` | Reclassify an extension or signal. Extension keys win over signal keys. |
+
+Both thresholds default to `LOW`, which means everything flagged is deleted immediately and nothing is ever quarantined — the behaviour Inspectarr has always had. Raise `remediate_at` to open a review band.
+
+```yaml
+  severity_overrides:
+    ".rar": LOW                   # RAR is routine in this library
+    ".iso": CRITICAL              # a disc image never is
+    "bad_filename_pattern": LOW   # trust these patterns less
+```
+
+The thresholds and timeout are editable under **Settings → Rules → Remediation & Severity**. `severity_overrides` has no form field — edit it in the Raw YAML view.
 
 ---
 

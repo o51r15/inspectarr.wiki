@@ -7,7 +7,7 @@ Inspectarr runs three ways: a **web UI with a built-in scheduler daemon** (the r
 - Python 3.12+ (only if running from source rather than Docker)
 - qBittorrent with the Web UI enabled (v4.x or v5.x both supported)
 - One or more of: Sonarr v4, Radarr v3, Lidarr v2
-- Prowlarr (optional — required only for indexer scoring and grab attribution)
+- Prowlarr (optional â€” required only for indexer scoring and grab attribution)
 
 ---
 
@@ -38,7 +38,7 @@ services:
 
 Set `user` to your host UID:GID (run `id -u` and `id -g`) so the container can write to mounted volumes. The repo's compose file uses `PUID`/`PGID` env vars defaulting to 1000.
 
-A `ghcr.io/o51r15/inspectarr:dev` image is built automatically on every push to `main` � use it to track the latest development build.
+A `ghcr.io/o51r15/inspectarr:dev` image is built automatically on every push to `main` — use it to track the latest development build.
       - TZ=America/New_York
 ```
 
@@ -48,7 +48,7 @@ Start it:
 docker compose up -d
 ```
 
-The web UI is available at `http://your-server:8585`. On first launch the scheduler is **stopped** — configure your connections and rules, confirm they're correct, then start the scheduler from the dashboard.
+The web UI is available at `http://your-server:8585`. On first launch the scheduler is **stopped** â€” configure your connections and rules, confirm they're correct, then start the scheduler from the dashboard.
 
 ---
 
@@ -63,7 +63,7 @@ cp config.example.yaml config.yaml
 python3 web.py
 ```
 
-Dependencies are deliberately minimal: `requests`, `pyyaml`, and `flask`. No ORM, no async — SQLite is used through the standard library.
+Dependencies are deliberately minimal: `requests`, `pyyaml`, and `flask`. No ORM, no async â€” SQLite is used through the standard library.
 
 ---
 
@@ -109,15 +109,15 @@ Your data (the `data/` directory and `config.yaml`) is preserved across updates.
 
 ## Persistent data
 
-Everything Inspectarr needs to remember lives in the `data/` directory — mount it as a volume so it survives container recreation.
+Everything Inspectarr needs to remember lives in the `data/` directory â€” mount it as a volume so it survives container recreation.
 
 | File | Contents |
 |---|---|
 | `inspectarr.db` | SQLite: processed hashes, retry queue, run history, indexer stats, grab attribution |
-| `inspectarr.log.json` | JSON Lines — one event object per line |
+| `inspectarr.log.json` | JSON Lines â€” one event object per line |
 
 ---
 
 ## A note on \*arr base paths
 
-If your Sonarr, Radarr, or Prowlarr instances are served under a base path (for example `http://host:7878/radarr` rather than `http://host:7878`), you **must** include that base path in the URL you configure. The connection test may pass without it because the root API responds, but history lookups — which grab attribution depends on — will silently return nothing. See [Troubleshooting](Troubleshooting).
+If your Sonarr, Radarr, or Prowlarr instances are served under a base path (for example `http://host:7878/radarr` rather than `http://host:7878`), you **must** include that base path in the URL you configure. The connection test may pass without it because the root API responds, but history lookups â€” which grab attribution depends on â€” will silently return nothing. See [Troubleshooting](Troubleshooting).

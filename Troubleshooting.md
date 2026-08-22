@@ -31,7 +31,15 @@ Work through these:
 
 ### A good torrent was deleted
 
-Almost always an overly broad rule. Check your `bad_filename_patterns` for something like `.*` (matches everything) and your `bad_extensions` for an extension that legitimately appears in your downloads. Validate the corrected rule with Dry Run before re-enabling.
+Almost always an overly broad rule. Check your `bad_filename_patterns` for something like `.*` (matches everything) and your `bad_extensions` for an extension that legitimately appears in your downloads — `.rar` and `.zip` are the usual culprits, since plenty of legitimate releases ship as archives.
+
+To find out exactly why it went: every catch writes an inspection record with each finding, its severity, and the specific extension or pattern that matched. Filter the log to the `ACTION` level and look for the `inspection_id` on the deletion event; every event for that catch shares it.
+
+To stop it happening again, you have three options in increasing strength:
+
+1. **Fix the rule** and validate the correction with Dry Run.
+2. **Reclassify the extension** — `severity_overrides: {".rar": LOW}` demotes it without removing the check.
+3. **Open a quarantine band** — raise `remediation.remediate_at` so lower-severity catches are paused and held for review instead of deleted. See [Quarantine & Severity](Quarantine-and-Severity).
 
 ---
 
@@ -68,3 +76,23 @@ The richest diagnostic is the event log (System → Events, or `data/inspectarr.
 - Confirm the scheduler is **running** (Dashboard or Scheduler page) — it starts stopped on a fresh launch unless `scheduler_autostart` is on.
 - Check the service is up: `sudo systemctl status inspectarr`, or `docker logs inspectarr`.
 - Confirm `config.yaml` is valid — a malformed file will prevent scans. The Raw YAML editor in Settings will surface parse errors.
+
+---
+
+## A torrent is stuck in Quarantine
+
+Quarantine holds are resolved by you, not by a timer, unless you set `quarantine_timeout_minutes`. If an entry will not clear:
+
+- **"Release" reports the client refused to resume.** The hold stays deliberately — resolving it would drop the torrent from the queue while leaving it paused. Confirm the torrent still exists in your client.
+- **The entry says "not paused".** The client refused to pause it when it was held, so it kept downloading. The hold is still valid; the torrent just is not stopped.
+- **The torrent is gone from the client entirely.** Release or Delete both detect this and clear the hold, reporting that it was already absent.
+
+## Nothing is ever quarantined
+
+That is the default. Both `min_severity` and `remediate_at` ship as `LOW`, which means everything flagged is deleted immediately and the quarantine band is empty. Raise **Delete at or above** under Settings → Rules to open one.
+
+## Ollama scoring returns nonsense
+
+Usually context size. The scoring prompt is roughly 5,700 tokens at 39 indexers, and a model with a 4k window silently loses the instructions and fabricates scores rather than erroring.
+
+Run **Settings → AI → Validate** — the context test is sized to your real indexer count and will fail loudly for exactly this reason. See [AI & Model Validation](AI-and-Model-Validation).

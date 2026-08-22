@@ -14,7 +14,7 @@ notifications:
       - pover://user@token              # Pushover
       - tgram://bottoken/ChatID         # Telegram
       - discord://webhook_id/token      # Discord
-    notify_on: [action, error, startup, dry_run]
+    notify_on: [action, error, startup, dry_run, quarantine]
 ```
 
 See the [Apprise wiki](https://github.com/caronc/apprise/wiki) for the full list of supported URL schemes.
@@ -45,6 +45,9 @@ The Settings page has a **Test Notification** button that sends a test push to c
 | `error` | An \*arr or qBittorrent call fails, or an unhandled error occurs |
 | `startup` | Inspectarr launches |
 | `dry_run` | A match is found while Dry Run is on (no action taken) |
+| `quarantine` | A torrent is held for review instead of deleted |
+
+`quarantine` notifications also fire when `action` is enabled, so existing configs get them without editing `notify_on`. A hold is waiting on your decision — it is the one event you probably do not want silent.
 
 ---
 
@@ -59,6 +62,8 @@ Batch individual notifications into a single summary instead of sending one per 
 ```
 
 When `use_ollama` is enabled, the digest is narrated by your configured Ollama model for a more natural-language summary.
+
+Both `use_ollama` toggles are disabled in the UI until an Ollama URL is set under [Settings → AI](AI-and-Model-Validation).
 
 ---
 

@@ -1,60 +1,81 @@
-Inspectarr ships a web UI on port 8585 (configurable via `web.port`). All pages share a sidebar navigation and dark theme.
+Inspectarr's web UI runs on port 8585 (configurable via `web.port`). All pages share a sidebar and support light and dark themes.
 
-## Pages
+---
 
-### Dashboard
+## Dashboard
 
-The landing page. Shows a quick summary of recent scan activity, matched torrents, and current scheduler state.
+The landing page. Recent scan activity, flagged and actioned counts over your retention window, the most recent catch (with a Historical tab for earlier ones), and current scheduler state.
 
-### Torrents
+## Scheduler
 
-Lists all torrents currently tracked in qBittorrent categories that match your rules. Click a torrent to see file-level detail, including which files triggered a match and why.
-
-### Scheduler
-
-Controls the scan scheduler. From here you can:
+Controls the scan scheduler:
 
 - **Start / Stop** the scheduler
-- See the current polling interval and next scheduled scan
-- View webhook URLs (when `scanning.webhooks.enabled` is `true`) — copy these into your *arr apps under Connect → Webhook
+- Current polling interval and next scheduled scan
+- Webhook URLs (when `scanning.webhooks.enabled` is `true`) — copy these into your \*arr apps under Connect → Webhook
+- Retry queue depth
 - Trigger a manual scan
 
-### Indexers
+## Torrents
 
-Prowlarr indexer health scoring dashboard. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) for full details. Only visible when `prowlarr.enabled` is `true`. Actions: Rescore, Reorder & Sync, Ignore toggle, Reset stats, Enable/Disable.
+Every torrent in the categories your rules watch, paginated. Shows file-level detail including which files triggered a match and why.
 
-### Logs
+## Quarantine
 
-Displays the JSON Lines log with filtering by level and event type. Includes a log summary feature — when Ollama is configured, you can generate a natural-language summary of recent activity.
+Catches being held for review rather than deleted. Each entry shows its risk level, the rule that fired, the offending files, and how long it has been held.
 
-### Stats
+Three actions per entry — **Release** (resume it), **Keep paused** (stop asking, leave it paused), and **Delete** (blocklist and remove). An entry flagged **not paused** means the torrent client refused to pause it and it is still downloading.
 
-Charts and statistics for scan history, match rates, and action counts over time.
+Empty by default: quarantine only holds anything once you open a review band. See [Quarantine & Severity](Quarantine-and-Severity).
 
-### Settings (Config)
+## Indexers
 
-Edit `config.yaml` from the browser. Changes are written to disk and picked up on the next scan cycle (no restart needed, except for `web.port`). Tabs cover connections, rules, scanning, behavior, retry, notifications, and Prowlarr settings.
+The Prowlarr hub, with tabs:
 
-### System → Status
+- **Overview** — health scores, per-indexer actions (Rescore, Reorder & Sync, Ignore, Reset stats, Enable/Disable)
+- **AI Scoring** — deterministic vs AI score per indexer, the model's reasoning, and a trend chart
+- **Stats** — per-indexer query, grab, and failure statistics
 
-Shows the current Inspectarr version, Python version, uptime, and system resource usage.
+Only meaningful when `prowlarr.enabled` is `true`. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
 
-### System → Tasks
+---
 
-An *arr-style scheduled tasks view showing background jobs (scan cycles, reorder runs, digest generation) with their last run time, next run time, and status.
+## Settings
 
-### System → Updates
+Panes down the left, one **Save Configuration** button. Changes are written to `config.yaml` and picked up on the next scan cycle — no restart needed, except for `web.port`.
 
-Checks GitHub releases for newer versions. Displays the current version, latest available release, and a changelog summary.
+| Pane | Contains |
+|---|---|
+| **Connections** | Torrent client (qBittorrent / Transmission / Deluge) and \*arr apps, each with a test button |
+| **Rules** | The rule builder, plus **Remediation & Severity** — the two thresholds, quarantine timeout, and timeout action |
+| **Prowlarr** | Connection, scoring weights, auto-manage |
+| **Notifications** | Apprise URLs, event types, digest and periodic summary |
+| **AI** | Ollama URL and timeout, model selection and validation, cache TTL, system prompt |
+| **General** | Behaviour, dry run, scan triggers, retry, web UI authentication |
+| **Advanced** | Logging, state, and less-common options |
+| **Backups** | Snapshot and restore `config.yaml` and the state database |
 
-### System → Backups
+A **Raw YAML** toggle in the top bar edits the file directly — needed for settings without a form field, such as `remediation.severity_overrides`.
 
-Create and download backups of your `config.yaml` and SQLite state database. Backups are stored in `./data/backups/`.
+---
+
+## System
+
+| Page | Shows |
+|---|---|
+| **Status** | Version, Python version, platform, storage usage, and live connection checks for every configured service |
+| **Tasks** | Background jobs (scan cycle, retry processing, Prowlarr reorder, pruning) with last and next run |
+| **Updates** | Current version against the latest GitHub release |
+| **Logs** | The event log, filterable by level, with live streaming and export |
+
+---
 
 ## Authentication
 
-Set `web.auth.enabled: true` in your config to password-protect the UI. The default credentials are `admin` / `changeme` — change them before exposing the UI outside your LAN.
+Set `web.auth.enabled: true` to password-protect the UI. See [Authentication](Authentication).
+
+The one exception is `/api/health`, which stays reachable without credentials so container healthchecks work — it exposes only version, database, and scheduler state. See the [JSON API](API).
 
 ## Mobile
 
-The UI is responsive and works on mobile devices. The sidebar collapses into a hamburger menu on narrow screens.
+The UI is responsive; the sidebar collapses into a hamburger menu on narrow screens.
