@@ -1,0 +1,6 @@
+﻿# The wiki is authored from both Windows (Thor) and Linux (Optiplex).
+# Without this, Thor's core.autocrlf=true rewrites every file to CRLF on
+# checkout, so git diff reports the whole file as changed and a one-line
+# edit is impossible to see. Two pages were sitting in exactly that state.
+*.md text eol=lf
+* text=auto eol=lf
