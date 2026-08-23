@@ -63,6 +63,66 @@ When `prowlarr.auto_manage.enabled` is `true`, Inspectarr runs auto-manage check
 
 You can always manually enable or disable an indexer from the [Indexers](http://localhost:8585/indexers) page — manual overrides are respected.
 
+## Replacement tracking
+
+A health score tells you how an indexer *performs*. It cannot tell you what
+happens after it serves you something bad — and those are different questions.
+
+When Inspectarr deletes a release, it records who served it and then watches
+the *arr to see what arrives next:
+
+| Outcome | Meaning |
+|---|---|
+| **Replaced cleanly** | A replacement was grabbed and imported without being flagged. |
+| **Replacement also bad** | The next release was flagged too. The cycle repeated. |
+| **Never replaced** | Nothing arrived before the window closed. |
+
+Results appear on **Indexers → Stats**, grouped by the indexer that served the
+*bad* release — the question is "when this indexer fails, does the failure get
+fixed", which is a property of the indexer that failed, not the one that
+rescued it.
+
+The distinction that matters is between the last two rows. An indexer whose
+mistakes are quickly replaced by good releases is an ordinary indexer having an
+ordinary bad day. An indexer whose mistakes are never replaced at all is
+costing you the episode, not just the download — and nothing else in the UI
+surfaces that.
+
+### Recovery rate
+
+The percentage counts **settled** cases only. Watches still waiting are
+excluded rather than counted as failures, so a new install shows `—` rather
+than a misleading 0%.
+
+### Configuration
+
+```yaml
+remediation:
+  track_replacements: true       # default
+  replacement_window_hours: 72   # give up after this long
+```
+
+Tracking is purely observational — it never causes or prevents an action. It
+costs a small number of extra *arr API calls, polled with a backoff that widens
+as a watch ages (10 minutes, then 20, 40, 80… capped at 6 hours), so a
+rejection costs roughly ten checks over three days rather than one per scan.
+Set `track_replacements: false` for none at all.
+
+### Lidarr is not tracked
+
+Replacement tracking needs history scoped to a single episode, movie or album.
+The endpoint that provides this differs per app, and the obvious symmetric
+guess is wrong for both Sonarr and Radarr — each app's wrong form returns
+`HTTP 200` with plausible but unfiltered data rather than an error.
+
+Because that failure is silent and would attribute a replacement to the wrong
+media, Inspectarr verifies every response is genuinely scoped and refuses it
+otherwise. Lidarr's endpoint could not be verified against a live instance, so
+replacement tracking is switched off for it rather than guessed. Detection,
+blocklisting, quarantine and scoring are all unaffected.
+
+---
+
 ## Position model
 
 Inspectarr uses a two-tier position model:

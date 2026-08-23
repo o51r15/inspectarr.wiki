@@ -304,6 +304,8 @@ remediation:
 | `remediation.remediate_at` | `LOW` | Lowest severity that is deleted. Between the two, catches are quarantined. |
 | `remediation.quarantine_timeout_minutes` | 0 | How long a hold lasts. `0` holds indefinitely. |
 | `remediation.quarantine_timeout_action` | `release` | What an elapsed timeout does — `release` resumes, `remediate` deletes. |
+| `remediation.track_replacements` | `true` | After deleting a release, watch whether the *arr replaces it, from which indexer, and whether that one passes too. Observational only. |
+| `remediation.replacement_window_hours` | 72 | How long to watch before recording a rejection as never replaced. |
 | `remediation.severity_overrides` | `{}` | Reclassify an extension or signal. Extension keys win over signal keys. |
 
 Both thresholds default to `LOW`, which means everything flagged is deleted immediately and nothing is ever quarantined — the behaviour Inspectarr has always had. Raise `remediate_at` to open a review band.
