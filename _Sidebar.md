@@ -6,7 +6,7 @@
 ### How it works
 - [Rules](Rules)
 - [Detection & Actions](Detection-and-Actions)
-- [Quarantine & Severity](Quarantine-and-Severity)
+- [Modes, Quarantine & Severity](Quarantine-and-Severity)
 - [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring)
 - [AI & Model Validation](AI-and-Model-Validation)
 

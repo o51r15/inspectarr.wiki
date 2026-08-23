@@ -289,6 +289,7 @@ Controls what happens when a rule matches. Every finding is graded, the worst gr
 
 ```yaml
 remediation:
+  operating_mode: automatic            # monitor | quarantine | automatic
   min_severity: LOW                    # act at or above this
   remediate_at: LOW                    # delete at or above this
   quarantine_timeout_minutes: 0        # 0 = hold indefinitely
@@ -298,6 +299,7 @@ remediation:
 
 | Setting | Default | Purpose |
 |---|---|---|
+| `remediation.operating_mode` | `automatic` | How far Inspectarr may act at all. `monitor` records findings and never acts; `quarantine` never deletes, holding instead; `automatic` applies the thresholds below. A **ceiling** — it never rewrites the thresholds and can only ever reduce an outcome. A banner shows on every page when it is not `automatic`. |
 | `remediation.min_severity` | `LOW` | Lowest severity that is acted on. Anything below is recorded only. |
 | `remediation.remediate_at` | `LOW` | Lowest severity that is deleted. Between the two, catches are quarantined. |
 | `remediation.quarantine_timeout_minutes` | 0 | How long a hold lasts. `0` holds indefinitely. |

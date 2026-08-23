@@ -4,6 +4,72 @@ Severity grades each finding. Quarantine gives the middle ground a place to go.
 
 ---
 
+## Operating modes
+
+Before any of the grading below matters, there is one coarser control: **how far
+Inspectarr is allowed to act at all**. Set it in **Settings → Rules**, at the top
+of *Remediation & Severity*, or directly:
+
+```yaml
+remediation:
+  operating_mode: automatic   # monitor | quarantine | automatic
+```
+
+| Mode | What happens |
+|---|---|
+| **Monitor** | Findings are inspected, graded and recorded. Nothing is paused, blocklisted or deleted. Use it to watch what your rules *would* do before letting them do it. |
+| **Quarantine** | Nothing is deleted automatically. Anything that would have been remediated is paused and held on the Quarantine review page in the web UI instead. |
+| **Automatic** | The thresholds below are applied exactly as written. **This is the default.** |
+
+Whenever the mode is not Automatic, a banner appears on every page. That is
+deliberate: an installation that has been told to hold back should never be
+mistaken for one that is actively protecting you, because that mistake is
+silent — you only discover it when something you expected to be gone is still
+sitting in your library.
+
+### It is a ceiling, not a preset
+
+The mode does **not** rewrite `min_severity` or `remediate_at`. Both keep the
+values you gave them, so switching to Monitor and back is lossless.
+
+It can only ever *reduce* an outcome, never escalate one. No mode can turn a
+release that was merely being recorded into one that gets deleted.
+
+That matters for reading your own config later. A preset that quietly set
+`remediate_at: CRITICAL` when you picked "Monitor" would leave the file
+describing something you never chose. Keeping the two separate means both
+readings stay true at once, which is why the settings page can tell you
+precisely what will happen — *"thresholds say DELETE, mode caps at record"* —
+rather than just showing you a dropdown and hoping.
+
+### Monitor vs `--dry-run`
+
+They do the same thing. `--dry-run` is the per-run version:
+
+```bash
+python3 inspectarr.py --dry-run
+```
+
+The flag takes precedence over the configured mode, so a dry run on a box set
+to Monitor still behaves like a dry run and still sends the dry-run
+notification.
+
+### Which one stopped it?
+
+Two different reasons a torrent was not acted on, logged as two different
+events, because sending you to the wrong setting is worse than saying nothing:
+
+| Event | Meaning |
+|---|---|
+| `below_severity_floor` | The thresholds said record. Change `min_severity`. |
+| `capped_by_operating_mode` | The thresholds said more; the mode refused. Change `operating_mode`. |
+
+The second carries both `decision_before_mode` and `decision`, so you can see
+what would have happened in Automatic. The same is recorded on the inspection
+row in `operating_mode` and `action_detail`.
+
+---
+
 ## Severity
 
 Every condition that fires produces a **finding**, and each finding is graded independently. A single file can produce more than one — `keygen.exe` trips both `bad_extensions` and a `bad_filename_patterns` match, and each is graded on its own.
