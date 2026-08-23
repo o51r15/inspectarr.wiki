@@ -2,6 +2,52 @@ The continuous scheduler lives in `web.py`. The CLI entry point, `inspectarr.py`
 
 ---
 
+
+## Testing your connections
+
+```bash
+python3 inspectarr.py --test
+```
+
+Tests every configured service and exits without scanning anything:
+
+```
+Testing connections from config.yaml
+
+  Torrent Client (qbittorrent)  OK
+  Sonarr                        OK
+  Radarr                        OK
+  Lidarr                        skipped (not configured)
+  Prowlarr                      OK
+  Ollama (qwen2.5:7b-instruct)  OK
+
+All 5 configured service(s) reachable.
+```
+
+These are the same checks that **System → Status** runs, so the command and
+the page can never disagree about whether something is reachable.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Every configured service answered. |
+| `1` | At least one configured service did not. |
+| `2` | The config could not be loaded, or failed validation. |
+
+A config that will not parse is a different problem from a service that will
+not answer, which is why they are separate codes — useful if you are calling
+this from a script or a health check.
+
+Services you have switched off report as `skipped` and do not affect the exit
+code. A config with nothing configured at all exits `1` rather than reporting
+success at having tested nothing.
+
+`--test` is safe to run at any time, including against a running install
+mid-scan: it opens no database and starts nothing.
+
+---
+
 ## Flags
 
 ```bash

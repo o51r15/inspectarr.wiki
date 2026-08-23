@@ -96,3 +96,17 @@ That is the default. Both `min_severity` and `remediate_at` ship as `LOW`, which
 Usually context size. The scoring prompt is roughly 5,700 tokens at 39 indexers, and a model with a 4k window silently loses the instructions and fabricates scores rather than erroring.
 
 Run **Settings → AI → Validate** — the context test is sized to your real indexer count and will fail loudly for exactly this reason. See [AI & Model Validation](AI-and-Model-Validation).
+
+---
+
+## Does editing `config.yaml` by hand still work?
+
+Yes. The parsed config is cached in memory for speed — a page render used to
+reparse the file four times — but the cache checks the file's modification
+time, size and inode on every read. Any edit, from any source, is picked up on
+the very next request. There is no need to restart.
+
+Settings saved through the web UI invalidate the cache explicitly as well.
+
+If you want to confirm a change was picked up, `python3 inspectarr.py --test`
+reads the config fresh and prints what it found.
