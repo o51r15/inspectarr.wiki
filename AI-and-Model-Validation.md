@@ -121,3 +121,81 @@ Independently of scoring, Ollama can narrate notification digests and periodic s
 
 - [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) — what the AI score overlays
 - [Configuration](Configuration) — every `prowlarr.ollama` key
+
+---
+
+## Model updates
+
+Inspectarr checks whether a newer build of your model has been published, and
+can pull it for you.
+
+The check costs one request and never downloads anything to find out — Ollama's
+local model digest happens to be the hash of the published manifest, so
+comparing them is enough. The badge tells you **which** kind of update it
+found, because they call for opposite responses:
+
+| Badge | Meaning | What to do |
+|---|---|---|
+| *Model changed since validation* | The build installed locally is not the one you validated | Re-validate |
+| *Newer build available upstream* | A newer build is published | Pull it, then re-validate |
+
+Pulling runs in the background with a progress bar and can be several
+gigabytes; scoring keeps using the current build until it finishes. **The new
+build is not validated** — a different build of the same name can score
+differently, which is the entire reason the validation gate exists.
+
+```yaml
+prowlarr:
+  ollama:
+    auto_update_check: true    # ask the registry; false to never call out
+    update_check_hours: 24     # how often to check
+```
+
+`auto_update_check` is the one check that leaves your network, so it is
+opt-out. Everything else Inspectarr does with Ollama stays on your LAN.
+
+Cached AI scores cannot go stale across a rebuild: the scoring cache is keyed
+on the model's digest as well as its name, so a re-pulled model can never
+serve the previous build's scores.
+
+---
+
+## Small context windows
+
+Scoring used to send every indexer in one prettified prompt. At 37 indexers
+that is roughly 5,500 tokens, so a model with a 4k window lost the
+instructions and returned invented data instead of erroring.
+
+The prompt is now compact and uses short field names — about 3,000 tokens for
+the same 37 — and Inspectarr splits the work across several calls when
+needed, merging the results. You do not have to do anything; it simply takes
+a little longer when it splits.
+
+### Fitting the window is not the whole story
+
+This is worth knowing if you are choosing a model. Measured on
+`qwen2.5-coder:7b`:
+
+| Indexers | Window | Result |
+|---|---|---|
+| 25 | 4k | All 25 scored correctly |
+| 30 | 4k | **Echoes the input back** instead of scoring — in 3 seconds, with the window barely half full |
+| 37 | 8k | Well-formed JSON that **silently leaves five out** |
+
+The last row is the one to watch for. It looks exactly like success: nothing
+errors, the response parses, and the missing indexers quietly keep their
+deterministic score.
+
+So how many indexers a model will actually *reason about* is a separate limit
+from how many *fit*, and it is much lower.
+
+```yaml
+prowlarr:
+  ollama:
+    context_window: 4096         # also sent to Ollama as num_ctx
+    max_indexers_per_call: 25    # the item limit, not the token limit
+```
+
+Both are properties of your model. If yours is larger, raise them and re-run
+validation — the context test is exactly the check that tells you whether it
+copes.
