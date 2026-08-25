@@ -39,7 +39,15 @@ services:
 
 Set `user` to your host UID:GID (run `id -u` and `id -g`) so the container can write to mounted volumes. The repo's compose file uses `PUID`/`PGID` env vars defaulting to 1000.
 
-A `ghcr.io/o51r15/inspectarr:dev` image is built automatically on every push to `main` — use it to track the latest development build.
+Image tags:
+
+| Tag | What it is |
+|---|---|
+| `:latest` | The current release. Recommended. |
+| `:v2.0.0` | A specific release, pinned. |
+| `:dev` | Built on every push to `main`. Tracks development; expect rough edges. |
+
+Pin to a version tag if you want upgrades to be a deliberate act rather than a `docker compose pull`.
 
 Start it:
 

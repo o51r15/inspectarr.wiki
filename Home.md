@@ -6,6 +6,24 @@ It also scores your Prowlarr torrent indexers by health — response time, weigh
 
 ---
 
+## Upgrading to v2.0?
+
+**Nothing changes until you change it.** Every new default reproduces v1.6
+behaviour exactly, so a straight `docker compose pull` behaves as before.
+
+Three things are worth turning on deliberately:
+
+| Set | To get |
+|---|---|
+| `remediation.remediate_at: CRITICAL` | Archives and filename matches [held for review](Quarantine-and-Severity); executables still deleted on sight |
+| `remediation.operating_mode: monitor` | Watch what your rules *would* do before letting them act |
+| `prowlarr.ollama.enabled: true` | [AI indexer scoring](AI-and-Model-Validation), once a model passes validation |
+
+New tables are created on first run — there is no migration step. AI is off
+by default for fresh installs, but stays on if you already had it configured.
+
+---
+
 ## New here?
 
 1. **[Installation](Installation)** — Docker, bare Python, or systemd
@@ -31,6 +49,8 @@ Then open `http://your-server:8585` and start the scheduler from the dashboard.
 - Severity grading, so an `.exe` and a `.rar` are not treated identically
 - [Quarantine](Quarantine-and-Severity) — hold questionable catches for review instead of deleting them
 - Blocklist + delete + retry, with a durable evidence trail for every catch
+- [Operating modes](Quarantine-and-Severity) — Monitor, Quarantine or Automatic, as a single ceiling on how far Inspectarr may act
+- [Replacement tracking](Prowlarr-Indexer-Scoring) — after deleting a release, records whether the \*arr found a good replacement, and from which indexer
 
 **Indexer intelligence**
 - [Prowlarr health scoring](Prowlarr-Indexer-Scoring) with auto-reorder and auto-manage

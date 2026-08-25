@@ -80,3 +80,23 @@ With `dry_run: true`, detection and grading run exactly as normal but nothing is
 - It does not touch torrents in categories no rule watches.
 - It does not use AI to decide anything about a torrent. Severity is deterministic; Ollama is only ever involved in [indexer scoring](AI-and-Model-Validation) and notification summaries.
 - It cannot attribute or act on the indexer for torrents added manually to the client or grabbed directly in Prowlarr's UI — those have no \*arr history entry. See the [FAQ](FAQ).
+
+---
+
+## Before any of this applies
+
+Everything on this page describes what happens in **Automatic** mode, which
+is the default. A single setting caps how far Inspectarr may act, regardless
+of what your rules and thresholds say:
+
+```yaml
+remediation:
+  operating_mode: automatic   # monitor | quarantine | automatic
+```
+
+- **Monitor** — findings are graded and recorded; nothing is paused or deleted.
+- **Quarantine** — nothing is deleted automatically; matches are held for review.
+- **Automatic** — the thresholds are applied as written.
+
+It only ever *reduces* an outcome, and it never rewrites your thresholds. See
+[Modes, Quarantine & Severity](Quarantine-and-Severity).
