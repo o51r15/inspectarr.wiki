@@ -44,7 +44,7 @@ Image tags:
 | Tag | What it is |
 |---|---|
 | `:latest` | The current release. Recommended. |
-| `:v2.0.0` | A specific release, pinned. |
+| `:2.0.0` | A specific release, pinned. Note there is no `v` prefix on the image tag, though the git tag has one. |
 | `:dev` | Built on every push to `main`. Tracks development; expect rough edges. |
 
 Pin to a version tag if you want upgrades to be a deliberate act rather than a `docker compose pull`.
