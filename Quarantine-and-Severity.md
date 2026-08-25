@@ -18,7 +18,7 @@ remediation:
 | Mode | What happens |
 |---|---|
 | **Monitor** | Findings are inspected, graded and recorded. Nothing is paused, blocklisted or deleted. Use it to watch what your rules *would* do before letting them do it. |
-| **Quarantine** | Nothing is deleted automatically. Anything that would have been remediated is paused and held on the Quarantine review page in the web UI instead. |
+| **Quarantine** | Nothing is deleted automatically — including by a quarantine timeout. Anything that would have been remediated is paused and held on the Quarantine review page instead. You can still delete deliberately from that page; the mode caps automatic action, not your decisions. |
 | **Automatic** | The thresholds below are applied exactly as written. **This is the default.** |
 
 Whenever the mode is not Automatic, a banner appears on every page. That is
@@ -41,6 +41,23 @@ describing something you never chose. Keeping the two separate means both
 readings stay true at once, which is why the settings page can tell you
 precisely what will happen — *"thresholds say DELETE, mode caps at record"* —
 rather than just showing you a dropdown and hoping.
+
+### What the mode does and does not stop
+
+The mode is a ceiling on **automatic** action. It applies to:
+
+- a scan deciding to delete something
+- a quarantine **timeout** firing
+- the **retry queue** re-attempting a delete that failed earlier
+
+It deliberately does **not** apply to the Delete button on the Quarantine
+page. Deciding is the entire purpose of a review queue, and a mode that
+blocked it would leave you with a queue you could not empty.
+
+If a timeout would delete while the mode forbids it, the hold is kept and its
+timer is cleared, so it waits for you rather than firing again every scan. In
+Monitor mode the hold is released instead, since Monitor does not hold things
+at all.
 
 ### Monitor vs `--dry-run`
 
