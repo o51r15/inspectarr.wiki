@@ -49,8 +49,8 @@ Panes down the left, one **Save Configuration** button. Changes are written to `
 | **Connections** | Torrent client (qBittorrent / Transmission / Deluge) and \*arr apps, each with a test button |
 | **Rules** | The rule builder, plus **Remediation & Severity** — the two thresholds, quarantine timeout, and timeout action |
 | **Prowlarr** | Connection, scoring weights, auto-manage |
-| **Notifications** | Apprise URLs, event types, digest and periodic summary |
-| **AI** | The **Enable AI features** master switch (off by default), then Ollama URL and timeout, model selection and validation, cache TTL, system prompt |
+| **Notifications** | Places to send messages, each with its own events, Send test and pause; summary and grouped alerts |
+| **AI** | The **Enable AI features** master switch (off by default), then the Ollama server, the ranked model list with Calibrate and Calibrate all, settings for the model in use, scoring instructions, and how much the AI can change a score |
 | **General** | Behaviour, dry run, scan triggers, retry, web UI authentication |
 | **Advanced** | Logging, state, and less-common options |
 | **Backups** | Snapshot and restore `config.yaml` and the state database |

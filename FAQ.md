@@ -59,4 +59,4 @@ AI is controlled by a single **Enable AI features** switch under Settings → AI
 
 ## How do I know a model actually works before relying on it?
 
-Validate it. **Settings → AI → Validate** runs three tests against a candidate model, sized to your real indexer count, and a model that fails cannot be applied by accident. See [AI & Model Validation](AI-and-Model-Validation).
+Calibrate it. **Settings → AI → Calibrate** grades the model on 14 test indexers with known answers, finds the best thinking level, context size and batch size for your server, and ranks it against your other models. **Use this model** then applies those settings. See [AI & Model Calibration](AI-and-Model-Validation).

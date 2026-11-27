@@ -10,14 +10,18 @@ Inspectarr can score your torrent indexers by health and automatically reorder t
 ## Health score formula
 
 ```
-Health = rt×w_rt + fr×w_fr + m×w_m + gr×w_gr − backoff − trend
+Health = rt×w_rt + fr×w_fr + m×w_m + gr×w_gr − backoff + trend
 ```
 
 Clamped to [0, 100].
 
 ### Sub-scores
 
-| Sub-score | Weight | Formula | Notes |
+On the Indexers page these are the four named parts you see when you click a score:
+**Speed** (`rt`), **Searches** (`fr`), **Downloads** (`gr`) and **Safety** (`m`), each out of 100
+with its share of the score, plus the *paused* and *trend* adjustments.
+
+| Sub-score | Default weight | Formula | Notes |
 |---|---|---|---|
 | Response time (`rt`) | 0.25 | `100 × (1 − log(1+avg_ms) / log(1+5000))` | Logarithmic curve — gentle on fast indexers, harsh on slow ones |
 | Failure rate (`fr`) | 0.30 | `(1 − weighted_failure_rate) × 100` | Weighted across failure types (see multipliers below) |
@@ -48,17 +52,21 @@ Inspectarr records each indexer's health score over time. The trend value (posit
 
 ## AI scoring (Ollama)
 
-When an Ollama endpoint and model are configured under `prowlarr.ollama`, Inspectarr sends all indexer data in a single batch to the LLM, which returns its own health scores and reasoning. The AI scores replace the deterministic ones.
+When AI is on and a model is chosen under **Settings → AI**, Inspectarr sends the indexer data to the model, which may **adjust** each indexer's score and gives a one-line reason.
 
-If Ollama is unreachable or returns an error, the deterministic scores are used automatically — no manual intervention needed.
+- The adjustment is limited: 30 points either way by default (`prowlarr.ollama.max_adjustment`, also in Settings → AI, Advanced).
+- Click a score on the Indexers page to see Inspectarr's own score, what the AI changed, its reason, and whether the limit held it back.
+- If Ollama is unreachable or the answer can't be read, Inspectarr's own score is used.
 
-**LLM result caching:** To avoid hammering Ollama on every rescore, results are cached using a content hash of the input data. If the indexer stats haven't changed, the cached AI scores are reused until `cache_ttl_hours` expires (default 24 hours).
+**Caching:** results are cached by a hash of the input, the model and its build, and the scoring prompt, and reused until `cache_ttl_hours` (default 24) expires.
+
+See [AI & Model Calibration](AI-and-Model-Validation) for choosing and calibrating a model.
 
 ## Auto-manage
 
 When `prowlarr.auto_manage.enabled` is `true`, Inspectarr runs auto-manage checks after every scan cycle (independent of the reorder interval):
 
-1. If an indexer scores below `disable_threshold` for `consecutive_runs` consecutive cycles, it is automatically disabled in Prowlarr.
+1. If an indexer scores below `disable_threshold` for `consecutive_runs` consecutive cycles, it is automatically disabled in Prowlarr. When the AI has scored it, Inspectarr's own score must be below the threshold too: the AI can't switch an indexer off on its own.
 2. After `cooldown_hours`, if the indexer's score has recovered above the threshold, it is automatically re-enabled.
 
 You can always manually enable or disable an indexer from the [Indexers](http://localhost:8585/indexers) page — manual overrides are respected.
@@ -128,7 +136,7 @@ blocklisting, quarantine and scoring are all unaffected.
 Inspectarr uses a two-tier position model:
 
 - **Protocol filter** — NZB indexers are filtered out at the data layer (`protocol == "torrent"`). They are never scored, reordered, or touched.
-- **Ignored** — Check the "Ignore" box on the Indexers page to lock a torrent indexer at its current priority. Ignored indexers are skipped during reorder; free indexers fill the remaining priority numbers around them.
+- **Pinned** — Tick **Pin** on the Indexers page to lock a torrent indexer at its current priority. Ignored indexers are skipped during reorder; free indexers fill the remaining priority numbers around them.
 
 ## Indexers page
 
@@ -136,6 +144,7 @@ The web UI Indexers page shows all torrent indexers with their current scores. A
 
 - **Rescore** — Recalculates health scores without changing anything in Prowlarr
 - **Reorder & Sync** — Applies scores as Prowlarr priorities, then syncs the new order to Sonarr, Radarr, and Whisparr
-- **Ignore toggle** — Locks an indexer at its current priority
+- **Health score** — Click it to see its parts and what the AI changed
+- **Pin** — Locks an indexer at its current priority
 - **Reset** — Clears grabs, malicious hits, and cached scores for an indexer
 - **Enable/Disable** — Manually toggle an indexer's enabled state in Prowlarr

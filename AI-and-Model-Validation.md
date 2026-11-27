@@ -1,293 +1,148 @@
-AI is entirely optional and **off by default**. Inspectarr scores indexers with a deterministic weighted formula on its own, and [detection, severity and remediation](Quarantine-and-Severity) never consult a model at all. Ollama adds an advisory overlay on top of indexer scoring, plus natural-language notification digests.
+AI is entirely optional and **off by default**. Inspectarr scores indexers with its own weighted formula, and [detection, severity and remediation](Quarantine-and-Severity) never consult a model at all. A local [Ollama](https://ollama.com) model can add two things: an **adjustment** to each indexer's health score, with a one-line reason, and plain-English notification digests and summaries.
 
 ---
 
 ## The master switch
 
-**Settings → AI** opens with an **Enable AI features** toggle. Everything else on the page depends on it.
+**Settings → AI** opens with an **Enable AI features** toggle. While it is off:
 
-While it is off:
-
-- indexer AI scoring is skipped and unavailable on the Indexers page
-- AI notification digests and periodic summaries are skipped
+- indexer AI scoring is skipped
+- AI digests and summaries are skipped
 - **no request is ever made to an Ollama server**
-- the rest of the AI settings, and the Ollama options on the Notifications page, are greyed out
+- the rest of the AI settings, and the AI options on the Notifications page, are greyed out
 
-Turning it off does **not** erase anything. Your URL, model and system prompt stay on disk, so switching back on restores exactly what you had.
-
-Detection, severity grading, quarantine and remediation are unaffected either way — none of them use AI.
+Turning it off does **not** erase anything: your server, model, calibration results and prompts stay, and switching back on restores exactly what you had.
 
 ```yaml
 prowlarr:
   ollama:
     enabled: false     # master switch; ships off
+    url: "http://192.168.1.10:11434"
 ```
-
-> **Upgrading?** If AI was already working before this switch existed, it stays on — a configured URL is treated as enabled unless you say otherwise. Only new installs start disabled.
 
 ---
 
-## Setup
+## What the AI is allowed to do
 
-Turn the switch on first; the fields below stay disabled until you do.
+The AI **advises**. Inspectarr scores each indexer from its own rules first, and the AI may only adjust that score:
 
-| Setting | Purpose |
-|---|---|
-| **Enable AI features** | Master switch. Off by default. |
-| **Ollama URL** | Base URL of your Ollama server, e.g. `http://192.168.1.10:11434`. |
-| **Timeout** | Hard cutoff per scoring run, in seconds. Allow extra on the first run after a model swap — the model has to load. |
-| **Model** | Which model performs scoring. Populated live from Ollama. |
-| **Cache TTL** | How long an AI result is reused for identical input. |
-| **Model update check** | How often to check whether your model has been replaced. `0` disables. |
-| **System prompt** | The scoring prompt. Loads with the built-in default; edit to customise. |
+- **Within a limit.** By default the AI may move a score 30 points either way. Change it under **Settings → AI → How much the AI can change a score** (Advanced): 10, 15, 20 or 30.
+- **Never enough to switch an indexer off on its own.** Auto-disable needs Inspectarr's own score below the line as well. Measured on a real install, every model scored *below* Inspectarr's rules on average (one by 12.5 points), so an AI score alone would push borderline indexers off. Ordering in Prowlarr still uses the AI's score.
+- **In the open.** Click a health score on the Indexers page: the breakdown shows Inspectarr's own score, what the AI changed, its reason, and whether the limit held it back.
 
-A **Test Connection** button confirms the URL before you rely on it.
+Any AI failure (server down, timeout, an answer that can't be read) falls back to Inspectarr's own score.
 
 ```yaml
 prowlarr:
   ollama:
-    enabled: true
-    url: "http://192.168.1.10:11434"
-    model: "qwen2.5:7b-instruct"
-    timeout: 300
-    cache_ttl_hours: 24
-    update_check_hours: 24
-    system_prompt: ""      # empty = built-in default
+    max_adjustment: 30        # points either way
+    max_mean_deviation: 25    # a whole batch further off than this is thrown out
 ```
 
 ---
 
-## Model validation
+## Choosing a model: Calibrate
 
-Not every model can do this job, and the ways they fail are quiet rather than loud. A model with too small a context window does not error — it loses the scoring instructions and returns fabricated data that looks like a valid score. Others return the right shape with the wrong key names, or echo the input back as "reasoning".
+Not every model can do this job, and the ways they fail are quiet rather than loud: leaving indexers out of the answer, echoing the input back, or returning a confident number that follows nothing. **Calibrate** finds out, on your server, before you rely on a model.
 
-Validation catches all of that **before** a model can be selected.
+**Settings → AI** lists every model on your Ollama server, best first. Each has **Calibrate**, **Results** and **Use this model**.
 
-### The three tests
+### What Calibrate does
 
-**1. Discrimination.** One unambiguously good indexer and one unambiguously bad one, scored in a single call. The model must rate the good one ≥ 70, the bad one ≤ 40, **and** separate them by at least 25 points.
+1. **Grades the model.** It scores 14 test indexers whose right answers are known (they follow the points table in the scoring prompt), and the answer is graded out of 100:
 
-The margin matters: a model scoring them 55 and 50 orders them correctly while being useless. This also catches models that return a constant, and models with an inverted scale.
+   | Part | Points | What it checks |
+   |---|---|---|
+   | Accuracy | 60 | each indexer's score is in the expected range |
+   | Order | 25 | the indexers are ranked in the right order |
+   | Reasons | 15 | every score has a real reason, not an echo |
 
-**2. Schema compliance.** Every returned entry must carry a numeric `health_score` in range and a non-empty `reasoning` string that is not simply the input echoed back.
+   An answer that leaves any indexer out fails outright, whatever its score. **The pass mark is 70.**
+2. **Tries each way the model can think.** Off and on, or each level (low / medium / high) for models such as gpt-oss, twice each, and keeps the best. Some models score better thinking; others only get slower.
+3. **Finds the batch size.** How many of *your* indexers the model handles in one request, and the context size that needs (4K to 32K, never more than the model supports).
+4. **Sets a timeout** from the slowest real call: 2.5 times it, between 120 and 900 seconds.
 
-**3. Context capacity.** Synthetic indexers matching **your actual indexer count** are sent in one prompt, and every one must come back with no invented IDs.
+The result is a score out of 100 and a set of settings. **Use this model** applies them: model, thinking, context size, indexers per call and timeout. Nothing switches by itself.
 
-This is the test that matters most. Because it is sized to your deployment, "passed" means passed *here* — not in the abstract.
+### The ranking
 
-### Quick Check and Calibrate
+Models are listed by score. Among models within 2 points of the best, the one that **fits on your graphics card** (pick your card at the top of the page) and **answers fastest** comes first. Each model shows its score, speed, where it ran (GPU or CPU) and a **Results** panel with what Calibrate tried and why it chose what it did, plus earlier runs.
 
-Two buttons sit beside the model selector, and they are **not alternatives**.
+### Calibrate all, and overnight
 
-**Calibrate does everything Quick Check does, and then one more thing.**
+**Calibrate all…** tests several models one after another, now or **tonight** (Advanced → Testing models sets the hour). Runs can be paused, resumed and cancelled, and carry on after a restart. Calibration waits for live scoring to finish, so they never compete for the AI server.
 
-| | Quick Check | Calibrate |
-|---|---|---|
-| Discrimination | yes | yes |
-| Schema compliance | yes | yes |
-| Context capacity | yes | yes |
-| **Batch ceiling search** | **no** | **yes** |
-| Typical duration | 1–3 minutes | 10–40 minutes |
-| Resulting badge | amber `✓ validated` | green `✓ calibrated` |
+Models newly added to the server are noticed (checked every 6 hours) and calibrated overnight on their own, unless you turn that off. If a calibrated model clearly beats the one in use, a banner says so; switching is still your click.
 
-If you only ever press **Calibrate**, you are not skipping anything. Quick Check exists because it is fast, not because it tests something Calibrate misses.
+### Results belong to a server
 
-Selecting a model in the dropdown chooses a *candidate*; it is not applied until you click Apply. Both runs happen in the background — you can leave the page — and only one runs at a time.
+A model's score and batch size are properties of the **model and the machine together**. Results are kept per Ollama server: change the server URL and you see that server's results; switch back and the old ones return.
 
-### Why Calibrate takes so much longer
+Re-calibrate when you change server, when its hardware changes (a GPU added or removed), after `ollama pull` replaces a model, or when your indexer count grows a lot.
 
-Calibrate searches for the largest number of indexers this model handles reliably in one request, trying 25, then 20, 15, 10 and 5, stopping at the first size that works.
+### Community versions of a model
 
-**Each candidate size must come back clean twice in a row.** That is where the time goes, and it is deliberate.
+A re-upload of a model ("uncensored", "abliterated", a different quantization) is a different model. In testing, two re-uploads of `gpt-oss:20b` failed while the original scored 93: one was saved uncompressed (F16), about three times the size, and ran mostly on the CPU; the other's template had lost the model's thinking levels. Calibrate them like any new model rather than assuming they behave like the original.
 
-Silent omission is *intermittent*. One model here passed a single-pass check at 39 indexers and, the next day on the same host with nothing changed, dropped 15 of 39. One clean run is a single sample of something that fails only some of the time. Accepting it is how a confident, wrong number gets written down and then trusted for months.
+---
 
-A candidate must also finish comfortably inside your `timeout`, not merely produce the right answer. A batch of 25 once scored 39 of 39 on a CPU-only host while taking 269–295 seconds against a 300 second timeout — a setting that works right up until the machine is slightly busier, and then a whole batch returns nothing.
+## Settings for the model in use
 
-Failed sizes cost one run each; only the winning size costs two. And if discrimination or schema fail, Calibrate stops without searching at all — hunting for the best batch size of a model that cannot score is minutes spent proving nothing.
+Calibrate sets these when you choose a model. Change them only if you know why:
 
-### When Quick Check alone is the right call
-
-- **Auditioning models.** Six candidates, and you want to know which can score at all. Quick Check each in a couple of minutes, then Calibrate only the one or two worth keeping. Spending 40 minutes calibrating a model you are about to discard is wasted time.
-- **Re-checking after an `ollama pull`** on unchanged hardware, to confirm the new build still behaves.
-- **A temporary host** you are still configuring or about to replace.
-- **Very few indexers** — if everything fits in one call, the ceiling question barely arises.
-
-**When Quick Check is not enough:** any time you are about to rely on a model for real scoring on hardware you have not measured. That is exactly what the amber badge is telling you.
-
-### A verdict belongs to a host, not just a model
-
-This is the part most easily missed.
-
-The batch ceiling is a property of the **model and the machine together**, so a result earned on one server says little about another. Measured here, the identical model and batch size took **436 seconds on one host and 237 on another** — and a model that scored cleanly at 25 per call on one dropped indexers on the other.
-
-Inspectarr records which Ollama URL each verdict came from, shown in the **Host** column:
-
-| Host column | Meaning |
+| Setting | What it is |
 |---|---|
-| `this host` | The verdict describes the server you are using now |
-| `other host` | Earned elsewhere — re-run it here |
-| `unknown` | Recorded before Inspectarr tracked hosts |
-
-If you change `prowlarr.ollama.url`, existing verdicts do not carry over. Selecting a model whose only passing result came from a different server is refused, and the message names both servers.
-
-### The gate
-
-A model that has not passed **cannot be applied** by accident. Apply does not start a run; it explains the situation and offers **Cancel** or **Apply anyway**, with wording matched to the actual problem — never tested, tested and failed, previously forced, or passed on a different host.
-
-Applying anyway records the model as `forced` — distinct from `failed`, because you chose it knowingly. A later successful validation supersedes that.
-
-A model that is validated but **not** calibrated applies normally, with an inline note: it scores correctly, and only its batch ceiling is unmeasured.
-
-### Reading the colours
-
-| Colour | State | Meaning |
-|---|---|---|
-| default text | `— untested` | Nothing is known about this model here |
-| **red** | `✗ failed` / `⚠ forced` / `⚠ other host` | Do not rely on it |
-| **amber** | `✓ validated` | It scores correctly; the batch ceiling was never measured |
-| **green** | `✓ calibrated` | Validated, and the ceiling is measured on this host |
-
-Colour is never the only signal — every state also carries a symbol and a word, because some browsers (notably Safari on macOS and most mobile pickers) ignore colour inside a dropdown entirely.
-
-**Amber is not a warning that something is wrong.** It means one specific thing is unmeasured. A model can sit at amber indefinitely and score perfectly well; you are simply relying on the default batch size rather than one measured on your hardware.
-
-The comparison table below the selector lists every model you have tested — per-test results, the calibrated batch size, which host it was measured on, average response time and date. It is the practical way to answer "which of these actually works here", especially when hunting for one model that serves several applications.
-
-### When to re-calibrate
-
-- You changed the Ollama **host**, or its URL
-- You changed the **model**
-- The host's **hardware** changed — a GPU came online, or was removed
-- `ollama pull` replaced the **build** behind a model name
-- Your **indexer count** grew substantially
-
-Inspectarr records throughput and GPU offload alongside each verdict, so a result measured on hardware that has since changed can be spotted rather than silently trusted.
-
-### Model updates
-
-If the model behind a name is replaced (a re-pull of the same tag), the stored digest no longer matches and Inspectarr flags it so you can re-validate. It checks the local digest only and never pulls — the check is free and changes nothing on your Ollama host.
+| **Context size** | How much text the model can hold per request (`context_window`, sent as `num_ctx`). Moving it away from what was measured marks the model for re-calibration. |
+| **How the model thinks** | Off / on / low / medium / high, as the model supports. |
+| **Indexers per call** | `max_indexers_per_call`. How many the model reasons about reliably in one request, which is lower than how many *fit*. |
 
 ---
 
-## AI indexer scoring
+## Scoring instructions (your own prompt)
 
-When a URL and model are configured, Inspectarr sends all indexer data in one batch and the returned scores replace the deterministic ones. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
+**Settings → AI → Scoring instructions** (Advanced). The **Default** is built in and can be read but not edited, so updates can keep improving it. **New prompt** makes *Prompt 1*, *Prompt 2*… as a copy of the Default for you to change. Exactly one is used for scoring.
 
-Results are cached by a hash of the payload **plus the model and system prompt**, so changing either always rescores rather than silently reusing the previous model's answers.
+A prompt is only the **instructions**. The **answer format** (the JSON Inspectarr reads) is always added after them, for every prompt, and is shown read-only, because without it Inspectarr can't read the answer at all.
 
-### Context requirements
+**Test this prompt** grades it on the 14 test indexers with each chosen model's calibrated settings, next to that model's Default score. Results are kept per prompt, and marked when the prompt has changed since. The test grades against the Default's points table, so if your prompt changes the points on purpose, a lower score means it disagrees with the built-in table, not that it is worse.
 
-**There is no longer a hard context floor.** The prompt is compact and short-keyed, and Inspectarr splits the work across several calls when it will not fit — see [Small context windows](#small-context-windows) below. A 4k model is workable.
+Calibrate and the model ranking always use the Default, so scores stay comparable between models.
 
-What matters instead is the **batch ceiling**: how many indexers the model will faithfully reason about in one call, which is lower than how many fit and is measured by **Calibrate**.
-
----
-
-## AI notifications
-
-Independently of scoring, Ollama can narrate notification digests and periodic summaries — `notifications.digest.use_ollama` and `notifications.summary.use_ollama`. Both controls are disabled on the Notifications page until AI is enabled and an Ollama URL is configured. See [Notifications](Notifications).
-
-### If the model answers in the wrong format
-
-Asking for prose does not guarantee prose. A model fine-tuned on a structured task will answer in **its own schema** regardless of the prompt — one security-log model returned a full MITRE ATT&CK object, and early versions sent that entire blob to the phone, braces and all.
-
-Inspectarr now checks the *shape of the answer*, not just that a reply arrived:
-
-| The model returns | What is sent |
-|---|---|
-| Prose | The prose |
-| JSON containing a readable summary field | That field |
-| JSON with nothing readable in it | The built-in plain summary |
-| A reply cut off mid-object | The built-in plain summary |
-
-Falling back is not a failure — the plain summary is deterministic and always correct, and it is strictly better than a wall of JSON. The reason is written to the log so you can see it happened.
-
-Length is capped rather than merely requested, since "max 500 characters" in a prompt is a request and truncating mid-word is what happens when a model ignores it.
-
-**If your notifications look like JSON**, the model is the cause, not the configuration. Any model works for scoring and narration independently, so a model that scores well but narrates badly can simply have narration turned off.
-
----
-
-## Related
-
-- [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring) — what the AI score overlays
-- [Configuration](Configuration) — every `prowlarr.ollama` key
+> **Upgrading?** The old `prowlarr.ollama.system_prompt` setting moves out of `config.yaml` at start. A copy of the Default is simply removed; anything else becomes a prompt named "from config.yaml" and stays in use.
 
 ---
 
 ## Model updates
 
-Inspectarr checks whether a newer build of your model has been published, and
-can pull it for you.
-
-The check costs one request and never downloads anything to find out — Ollama's
-local model digest happens to be the hash of the published manifest, so
-comparing them is enough. The badge tells you **which** kind of update it
-found, because they call for opposite responses:
+Inspectarr checks whether a newer build of your model has been published, and can pull it for you. The check costs one request and downloads nothing.
 
 | Badge | Meaning | What to do |
 |---|---|---|
-| *Model changed since validation* | The build installed locally is not the one you validated | Re-validate |
-| *Newer build available upstream* | A newer build is published | Pull it, then re-validate |
+| *Model changed since calibration* | The build installed locally is not the one calibrated | Re-calibrate |
+| *Newer build available upstream* | A newer build is published | Pull it, then re-calibrate |
 
-Pulling runs in the background with a progress bar and can be several
-gigabytes; scoring keeps using the current build until it finishes. **The new
-build is not validated** — a different build of the same name can score
-differently, which is the entire reason the validation gate exists.
+Pulling runs in the background with a progress bar; scoring keeps using the current build until it finishes. The scoring cache is keyed on the model's build as well as its name, so a re-pulled model never serves the previous build's scores.
 
 ```yaml
 prowlarr:
   ollama:
-    auto_update_check: true    # ask the registry; false to never call out
-    update_check_hours: 24     # how often to check
+    auto_update_check: true    # false to never ask the registry
+    update_check_hours: 24
 ```
 
-`auto_update_check` is the one check that leaves your network, so it is
-opt-out. Everything else Inspectarr does with Ollama stays on your LAN.
-
-Cached AI scores cannot go stale across a rebuild: the scoring cache is keyed
-on the model's digest as well as its name, so a re-pulled model can never
-serve the previous build's scores.
+`auto_update_check` is the one check that leaves your network, so it is opt-out.
 
 ---
 
-## Small context windows
+## AI notifications
 
-Scoring used to send every indexer in one prettified prompt. At 37 indexers
-that is roughly 5,500 tokens, so a model with a 4k window lost the
-instructions and returned invented data instead of erroring.
+Independently of scoring, the model can write notification digests and the daily or weekly summary in plain English (`notifications.digest.use_ollama`, `notifications.summary.use_ollama`). See [Notifications](Notifications).
 
-The prompt is now compact and uses short field names — about 3,000 tokens for
-the same 37 — and Inspectarr splits the work across several calls when
-needed, merging the results. You do not have to do anything; it simply takes
-a little longer when it splits.
+Asking for prose does not guarantee prose: a model fine-tuned on a structured task may answer in its own JSON. Inspectarr checks the shape of the answer and, if there is nothing readable in it, sends its own plain summary instead. Length is capped, not just requested.
 
-### Fitting the window is not the whole story
+---
 
-This is worth knowing if you are choosing a model. Measured on
-`qwen2.5-coder:7b`:
+## Related
 
-| Indexers | Window | Result |
-|---|---|---|
-| 25 | 4k | All 25 scored correctly |
-| 30 | 4k | **Echoes the input back** instead of scoring — in 3 seconds, with the window barely half full |
-| 37 | 8k | Well-formed JSON that **silently leaves five out** |
-
-The last row is the one to watch for. It looks exactly like success: nothing
-errors, the response parses, and the missing indexers quietly keep their
-deterministic score.
-
-So how many indexers a model will actually *reason about* is a separate limit
-from how many *fit*, and it is much lower.
-
-```yaml
-prowlarr:
-  ollama:
-    context_window: 4096         # also sent to Ollama as num_ctx
-    max_indexers_per_call: 25    # the item limit, not the token limit
-```
-
-Both are properties of your model. If yours is larger, raise them and re-run
-validation — the context test is exactly the check that tells you whether it
-copes.
+- [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring): what the AI adjusts
+- [Configuration](Configuration): every `prowlarr.ollama` key

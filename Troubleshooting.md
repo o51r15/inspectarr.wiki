@@ -95,7 +95,7 @@ That is the default. Both `min_severity` and `remediate_at` ship as `LOW`, which
 
 Usually context size. The scoring prompt is roughly 5,700 tokens at 39 indexers, and a model with a 4k window silently loses the instructions and fabricates scores rather than erroring.
 
-Run **Settings → AI → Validate** — the context test is sized to your real indexer count and will fail loudly for exactly this reason. See [AI & Model Validation](AI-and-Model-Validation).
+Run **Settings → AI → Calibrate** on the model: it measures how many of your indexers the model handles in one request and the context size it needs, and an answer that leaves indexers out fails. **Use this model** applies what it found. See [AI & Model Calibration](AI-and-Model-Validation).
 
 ---
 

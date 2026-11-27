@@ -8,7 +8,7 @@
 - [Detection & Actions](Detection-and-Actions)
 - [Modes, Quarantine & Severity](Quarantine-and-Severity)
 - [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring)
-- [AI & Model Validation](AI-and-Model-Validation)
+- [AI & Model Calibration](AI-and-Model-Validation)
 
 ### Using it
 - [Web UI](Web-UI)

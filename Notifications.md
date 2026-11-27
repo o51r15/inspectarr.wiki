@@ -1,85 +1,87 @@
-Inspectarr sends notifications through [Apprise](https://github.com/caronc/apprise), which supports Pushover, Telegram, Discord, email, and [100+ services](https://github.com/caronc/apprise/wiki). Notifications are optional; configure them under Settings → Notifications or in `config.yaml`.
+Inspectarr can tell you when it catches a bad release, when something goes wrong, and when it stops. Notifications are optional; set them up under **Settings → Notifications**.
 
 ---
 
-## Setup
+## Places to send messages
 
-Add one or more [Apprise URLs](https://github.com/caronc/apprise/wiki) to the `urls` list. Each URL targets a different notification service.
+Add one or more **places**. Each has its own list of events, so removals can go to your phone and the daily summary to email.
+
+To add one, pick a service and fill in one or two fields. Inspectarr builds the address for you:
+
+| Service | You fill in | Notes |
+|---|---|---|
+| **ntfy** (recommended) | nothing: a private topic is made for you | Free phone app, no sign-up. Scan the QR code with the ntfy app. Optional own server and access token. |
+| **Pushover** | your user key, an app token | Pushover app (paid once). |
+| **Telegram** | bot token, your chat ID | Create a bot with @BotFather; get your ID from @userinfobot. |
+| **Discord** | webhook URL | Channel settings → Integrations → Webhooks. |
+| **Gotify** | server, app token | Your own Gotify server. |
+| **Email** | your address, an app password | Gmail, Outlook, Yahoo and most others. Use an app password, not your normal one. |
+| **Other (Apprise URL)** | any [Apprise URL](https://github.com/caronc/apprise/wiki) | 100+ services. |
+
+Press **Send test** before saving. Each place's card then shows when it last sent a message, or **why the last one failed** in plain words (for example "Discord turned the message down (HTTP 401): the token is probably wrong"). **Pause messages to this one** stops it without removing it.
+
+Anyone who knows an ntfy topic can read its messages, which is why the topic Inspectarr makes is long and random.
+
+---
+
+## What to send
+
+| Event | Sent when |
+|---|---|
+| A bad release was removed or blocked | A release is blocklisted and deleted |
+| A release is waiting for my review | A release is held for review (also sent to places that only ticked removals, since a hold waits on you) |
+| Something went wrong | A service is unreachable, a removal or retry failed |
+| A release would have been removed | A match is found while watching only |
+| Inspectarr started, stopped, or stopped unexpectedly | See below |
+| The daily or weekly summary | The summary is due (set daily or weekly under **Summaries**) |
+
+### Stopped, and stopped unexpectedly
+
+Inspectarr says when it is stopped (`docker stop`, a restart). A crash, a power cut or the machine killing it for memory can't send anything at that moment, so the next start reports that it **restarted after an unexpected stop**, and when it was last running.
+
+---
+
+## Summaries and grouped alerts
+
+- **Summaries**: how often (daily or weekly), and whether the AI writes it in plain English. Sent to the places that ticked the summary.
+- **Group alerts** (Advanced): send everything from one check as a single message, optionally written by the AI. Each place gets only the events it asked for.
+
+The AI options are greyed out until AI is enabled under [Settings → AI](AI-and-Model-Validation).
+
+---
+
+## In config.yaml
+
+The Settings page writes this for you; it is shown for reference. Tokens and passwords are masked in the config file editor and never sent to the browser.
 
 ```yaml
 notifications:
   apprise:
-    enabled: true
-    urls:
-      - pover://user@token              # Pushover
-      - tgram://bottoken/ChatID         # Telegram
-      - discord://webhook_id/token      # Discord
-    notify_on: [action, error, startup, dry_run, quarantine]
-```
-
-See the [Apprise wiki](https://github.com/caronc/apprise/wiki) for the full list of supported URL schemes.
-The Settings page has a **Test Notification** button that sends a test push to confirm your URLs work before you rely on them.
-
----
-
-## Common Apprise URL examples
-
-| Service | URL format |
-|---|---|
-| Pushover | `pover://user@token` |
-| Telegram | `tgram://bottoken/ChatID` |
-| Discord | `discord://webhook_id/token` |
-| Slack | `slack://tokenA/tokenB/tokenC/#channel` |
-| Email (SMTP) | `mailto://user:pass@smtp.example.com` |
-| Gotify | `gotify://hostname/token` |
-
----
-
-## Event types
-
-`notify_on` controls which events trigger a notification. Include only the ones you care about.
-
-| Event | Fires when |
-|---|---|
-| `action` | A bad torrent is blocklisted and deleted |
-| `error` | An \*arr or qBittorrent call fails, or an unhandled error occurs |
-| `startup` | Inspectarr launches |
-| `dry_run` | A match is found while Dry Run is on (no action taken) |
-| `quarantine` | A torrent is held for review instead of deleted |
-
-`quarantine` notifications also fire when `action` is enabled, so existing configs get them without editing `notify_on`. A hold is waiting on your decision — it is the one event you probably do not want silent.
-
----
-
-## Digest
-
-Batch individual notifications into a single summary instead of sending one per event.
-
-```yaml
+    targets:
+      - id: 1
+        service: ntfy
+        fields: {topic: inspectarr-make-this-hard-to-guess, server: https://ntfy.sh}
+        events: [action, quarantine, error, startup]
+        enabled: true
+      - id: 2
+        service: apprise
+        fields: {url: "pover://user@token"}
+        events: [summary]
+        enabled: true
   digest:
     enabled: false
     use_ollama: false
-```
-
-When `use_ollama` is enabled, the digest is narrated by your configured Ollama model for a more natural-language summary.
-
-Both `use_ollama` toggles are disabled in the UI until an Ollama URL is set under [Settings → AI](AI-and-Model-Validation).
-
----
-
-## Periodic summary
-
-Generate a daily or weekly summary of recent activity.
-
-```yaml
   summary:
-    enabled: false
-    schedule: daily        # "daily" or "weekly"
+    schedule: daily          # or weekly
     use_ollama: true
 ```
+
+Event keys: `action`, `quarantine`, `error`, `dry_run`, `startup`, `summary`.
+
+> **Upgrading from v2.0 or earlier?** The old `urls:` list and `notify_on:` are converted the first time the web app starts: each URL becomes an "Other (Apprise URL)" place with the events you had, plus the summary if it was on. Nothing needs doing by hand.
 
 ---
 
 ## Error deduplication
 
-Inspectarr won't spam you with the same error every cycle. If a service stays down, the error notification fires once; it won't fire again for that same failure until the condition clears and recurs. This is automatic and needs no configuration.
+If a service stays down, the error message is sent once, not every cycle; it is sent again only after the problem clears and comes back.

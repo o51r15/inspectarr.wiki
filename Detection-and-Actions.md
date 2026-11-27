@@ -43,7 +43,7 @@ When a torrent lands in the remediate band and Dry Run is off:
 2. **Blocklist in the \*arr.** The release is marked as failed in Sonarr, Radarr, or Lidarr. This blocklists it so the \*arr never grabs the same release again, and triggers a re-search for a good copy.
 3. **Delete from the torrent client.** The torrent and its files are removed.
 4. **Record the result.** The hash is stored as processed, an inspection record is written with the full evidence, the indexer's malicious-hit counter is incremented, and an `ACTION` event goes to the log.
-5. **Notify.** A notification fires if `action` is in your `notify_on` list. See [Notifications](Notifications).
+5. **Notify.** A message goes to every place that has *a bad release was removed or blocked* ticked. See [Notifications](Notifications).
 
 ---
 

@@ -138,36 +138,35 @@ When an \*arr call fails and `on_arr_failure` is `abort`, the torrent is queued 
 
 ## Notifications
 
-Inspectarr uses [Apprise](https://github.com/caronc/apprise) for notifications, supporting Pushover, Telegram, Discord, email, and [100+ services](https://github.com/caronc/apprise/wiki). See [Notifications](Notifications) for setup details and URL examples.
+Set these up under **Settings → Notifications**, which builds the entries for you and can send a test. See [Notifications](Notifications) for each service.
 
 ```yaml
 notifications:
   apprise:
-    enabled: true
-    urls:
-      - pover://user@token              # Pushover
-      - tgram://bottoken/ChatID         # Telegram
-      - discord://webhook_id/token      # Discord
-    notify_on: [action, error, startup, dry_run]
+    targets:
+      - id: 1
+        service: ntfy                  # ntfy | pushover | telegram | discord | gotify | email | apprise
+        fields: {topic: inspectarr-make-this-hard-to-guess, server: https://ntfy.sh}
+        events: [action, quarantine, error, startup]
+        enabled: true
   digest:
     enabled: false
     use_ollama: false
   summary:
-    enabled: false
     schedule: daily
     use_ollama: true
 ```
 
 | Setting | Purpose |
 |---|---|
-| `notifications.apprise.enabled` | Master switch for notifications |
-| `notifications.apprise.urls` | List of [Apprise URLs](https://github.com/caronc/apprise/wiki) — one per notification service |
-| `notifications.apprise.notify_on` | Event types that trigger a notification: `action`, `error`, `startup`, `dry_run` |
-| `notifications.digest.enabled` | Batch notifications into a single digest instead of sending individually |
-| `notifications.digest.use_ollama` | Use Ollama to generate a natural-language digest summary |
-| `notifications.summary.enabled` | Generate periodic summaries of recent activity |
-| `notifications.summary.schedule` | `daily` or `weekly` |
-| `notifications.summary.use_ollama` | Use Ollama for natural-language summary narration |
+| `notifications.apprise.targets` | The places to send messages to. Each has a `service`, its `fields`, its own `events` and `enabled`. |
+| `targets[].events` | Any of `action`, `quarantine`, `error`, `dry_run`, `startup` (started, stopped, stopped unexpectedly), `summary` |
+| `notifications.digest.enabled` | Send everything from one check as a single message |
+| `notifications.digest.use_ollama` | Have the AI write that message |
+| `notifications.summary.schedule` | `daily` or `weekly`. The summary goes to places that have `summary` in their events. |
+| `notifications.summary.use_ollama` | Have the AI write the summary |
+
+> **Upgrading?** An older config with `apprise.urls`, `apprise.notify_on`, `apprise.enabled` and `summary.enabled` is converted to `targets` the first time the web app starts.
 
 ---
 
@@ -250,15 +249,18 @@ When enabled and configured, Ollama analyzes indexer data and produces an AI-pow
 |---|---|---|
 | `ollama.enabled` | `false` | **Master switch for every AI feature.** While false, no Ollama request is made at all and the other keys here are ignored. Existing installs that had a URL configured before this key existed stay enabled. |
 | `ollama.url` | `""` | Ollama API endpoint. |
-| `ollama.model` | `""` | Model name — must pass [validation](AI-and-Model-Validation) before it can be selected |
+| `ollama.model` | `""` | Model name. Pick and [calibrate](AI-and-Model-Validation) it under **Settings → AI**. |
 | `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run. 300 is safer if models load cold. |
 | `ollama.cache_ttl_hours` | 24 | How long an AI result is reused. The cache key includes the model and system prompt, so changing either always rescores. |
 | `ollama.update_check_hours` | 24 | How often to check whether the model behind this name has been replaced. `0` disables. |
-| `ollama.system_prompt` | `""` | Custom scoring prompt. Empty uses the built-in default. |
+| `ollama.max_adjustment` | 30 | How far the AI may move Inspectarr's own score, either way. The AI never disables an indexer on its own. |
+| `ollama.context_window` | 8192 | Context size sent as `num_ctx`. Set by Calibrate. |
+| `ollama.max_indexers_per_call` | 25 | Indexers per request. Set by Calibrate. |
+| `ollama.think` | per model | How the model thinks (off, on, low, medium, high). Set by Calibrate. |
 
-All of these are editable under **Settings → AI**, which also validates a model before letting you use it. See [AI & Model Validation](AI-and-Model-Validation).
+All of these are editable under **Settings → AI**. Your own scoring instructions are kept there too (in the database, not this file). See [AI & Model Calibration](AI-and-Model-Validation).
 
-> **Context size matters.** The scoring prompt is roughly 5,700 tokens at 39 indexers. A 4k-context model cannot hold it and will return fabricated scores rather than an error. 8k is the practical minimum; 16k is comfortable.
+> **Context size and batch size** are measured per model by **Calibrate** and applied with **Use this model**, so you rarely need to set them by hand.
 
 ### Auto-manage
 
