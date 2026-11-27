@@ -8,7 +8,7 @@ A practical guide to the problems people actually hit. Most issues fall into thr
 
 The most common cause is a missing **base path**. If your \*arr or Prowlarr is served under a sub-path — `http://host:7878/radarr`, `http://host:9696/prowlarr` — that path has to be in the URL you configure. The connection test hits the root API, which often responds either way, so the test passing doesn't prove the path is right. History and indexer queries *do* need the correct path.
 
-Fix: add the base path to the URL in Settings → Connections (and the Indexers section for Prowlarr), then re-test.
+Fix: add the base path to the URL in Settings → Connections (Prowlarr is under *Optional* on the same tab), then re-test.
 
 ### A service shows "Unreachable" on the System → Status page
 
@@ -25,7 +25,7 @@ Fix: add the base path to the URL in Settings → Connections (and the Indexers 
 Work through these:
 
 - **Is it in a category a rule watches?** A rule only sees torrents in its configured category. A torrent in an unwatched category is ignored.
-- **Does the rule's condition actually match?** If you're catching by extension, confirm the bad file's extension is in `bad_extensions`. Turn on `DEBUG` logging (Settings → Advanced) to see per-file evaluation.
+- **Does the rule's condition actually match?** If you're catching by extension, confirm the bad file's extension is in `bad_extensions`. Set **Log detail** to *Everything* under Settings → System to see per-file evaluation.
 - **Has it already been processed?** Once Inspectarr actions a hash it records it and skips it next time. A torrent that was handled won't be touched again.
 - **Was the file list available?** If the torrent hadn't started and had no files yet when the scan ran, there was nothing to evaluate. It'll be checked on the next scan once files appear.
 
@@ -45,7 +45,7 @@ To stop it happening again, you have three options in increasing strength:
 
 ## Attribution problems
 
-Attribution is the part that credits an indexer with a grab or a malicious hit. If the Stats page stays empty or an indexer never gets credited:
+Attribution is the part that credits an indexer with a grab or a malicious hit. If **Indexers → Stats** stays empty or an indexer never gets credited:
 
 ### Confirm the torrent was grabbed by the \*arr
 
@@ -67,29 +67,29 @@ Stats only count torrents seen *after* attribution started working. Torrents alr
 
 ## Reading the logs
 
-The richest diagnostic is the event log (System → Events, or `data/inspectarr.log.json`). Set `logging.level` to `DEBUG` in Settings → Advanced for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers — usually enough to spot a base-path or naming mismatch immediately.
+The richest diagnostic is the event log (System → Events, or `data/inspectarr.log.json`). Set **Log detail** to *Everything* under Settings → System (`logging.level: DEBUG`) for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers — usually enough to spot a base-path or naming mismatch immediately.
 
 ---
 
 ## Nothing scans at all
 
-- Confirm the scheduler is **running** (Dashboard or Scheduler page) — it starts stopped on a fresh launch unless `scheduler_autostart` is on.
+- Confirm the scheduler is **running** (the Overview page shows **Resume** while it is paused) — it starts paused on a fresh install unless `scheduler_autostart` is on.
 - Check the service is up: `sudo systemctl status inspectarr`, or `docker logs inspectarr`.
-- Confirm `config.yaml` is valid — a malformed file will prevent scans. The Raw YAML editor in Settings will surface parse errors.
+- Confirm `config.yaml` is valid — a malformed file will prevent scans. **Settings → System → Edit the config file** checks the file loads before saving it.
 
 ---
 
-## A torrent is stuck in Quarantine
+## A release is stuck in Needs review
 
 Quarantine holds are resolved by you, not by a timer, unless you set `quarantine_timeout_minutes`. If an entry will not clear:
 
 - **"Release" reports the client refused to resume.** The hold stays deliberately — resolving it would drop the torrent from the queue while leaving it paused. Confirm the torrent still exists in your client.
-- **The entry says "not paused".** The client refused to pause it when it was held, so it kept downloading. The hold is still valid; the torrent just is not stopped.
+- **The entry says *Still downloading*.** The client refused to pause it when it was held, so it kept downloading. The hold is still valid; the torrent just is not stopped.
 - **The torrent is gone from the client entirely.** Release or Delete both detect this and clear the hold, reporting that it was already absent.
 
 ## Nothing is ever quarantined
 
-That is the default. Both `min_severity` and `remediate_at` ship as `LOW`, which means everything flagged is deleted immediately and the quarantine band is empty. Raise **Delete at or above** under Settings → Rules to open one.
+That is the default. Both `min_severity` and `remediate_at` ship as `LOW`, which means everything flagged is deleted immediately and the quarantine band is empty. Under **Settings → Protection → How strict to be**, set **Remove straight away** to a stricter grade than **Act on** to open one.
 
 ## Ollama scoring returns nonsense
 

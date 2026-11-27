@@ -1,81 +1,156 @@
-Inspectarr's web UI runs on port 8585 (configurable via `web.port`). All pages share a sidebar and support light and dark themes.
+Inspectarr's web interface runs on port 8585 (change it with `web.port`). It works on desktop and
+phone, in light and dark themes; the moon icon at the top right switches between them.
+
+The sidebar has five sections: **Overview**, **Activity**, **Indexers**, **Settings** and **System**.
 
 ---
 
-## Dashboard
+## Overview
 
-The landing page. Recent scan activity, flagged and actioned counts over your retention window, the most recent catch (with a Historical tab for earlier ones), and current scheduler state.
+The home page answers three questions at a glance: does anything need me, what has Inspectarr
+caught, and is everything connected?
 
-## Scheduler
+![The Overview page](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/dashboard.jpg)
 
-Controls the scan scheduler:
+- **The banner at the top** says what needs your attention, such as releases waiting for review,
+  a service that can't be reached, or checking being paused. It also shows when the last check
+  ran and when the next one is due.
+- **Three counts:** downloads checked in the last scan, releases caught in the last seven days
+  (and how many were removed), and releases waiting for you.
+- **Connections:** a dot for each service. **Details** opens System → Status.
+- **Recent catches:** the latest releases your rules flagged, with their risk and what happened.
+  **See all** opens Activity → History.
 
-- **Start / Stop** the scheduler
-- Current polling interval and next scheduled scan
-- Webhook URLs (when `scanning.webhooks.enabled` is `true`) — copy these into your \*arr apps under Connect → Webhook
-- Retry queue depth
-- Trigger a manual scan
+**Scan now** runs a check straight away. **Pause** stops scheduled checks and **Resume** starts
+them again. On a fresh install Inspectarr starts paused, so nothing happens until you press
+**Resume**. After that it remembers your choice across restarts.
 
-## Torrents
+---
 
-Every torrent in the categories your rules watch, paginated. Shows file-level detail including which files triggered a match and why.
+## Activity
 
-## Quarantine
+Everything Inspectarr has caught, in three tabs.
 
-Catches being held for review rather than deleted. Each entry shows its risk level, the rule that fired, the offending files, and how long it has been held.
+**Needs review** lists releases being held for your decision. Each is paused in your download
+client. For each one you can:
 
-Three actions per entry — **Release** (resume it), **Keep paused** (stop asking, leave it paused), and **Delete** (blocklist and remove). An entry flagged **not paused** means the torrent client refused to pause it and it is still downloading.
+| Action | What happens |
+|---|---|
+| **Release** | Resumes the download and clears the hold. Use it for a false alarm. |
+| **Keep paused** | Clears the hold but leaves the download paused. |
+| **Delete** | Blocks the release in Sonarr, Radarr or Lidarr and removes it from the download client. Asks for confirmation first. |
 
-Empty by default: quarantine only holds anything once you open a review band. See [Quarantine & Severity](Quarantine-and-Severity).
+A release marked *Still downloading* is one the download client refused to pause. Below the queue,
+**Recently decided** shows what happened to earlier holds.
+
+Nothing is held unless your settings open a review band. See
+[Modes, Quarantine & Severity](Quarantine-and-Severity).
+
+**History** is every release your rules have flagged, whether or not anything was done about it.
+Filter by outcome, and click a row to see exactly which files were flagged, which check caught
+them, and how they were graded.
+
+**Torrents** shows what's in your download client, with pause, resume and delete.
+
+---
 
 ## Indexers
 
-The Prowlarr hub, with tabs:
+Needs Prowlarr. Three tabs.
 
-- **Overview** — health scores, per-indexer actions (Rescore, Reorder & Sync, Ignore, Reset stats, Enable/Disable)
-- **AI Scoring** — deterministic vs AI score per indexer, the model's reasoning, and a trend chart
-- **Stats** — per-indexer query, grab, and failure statistics
+### Health
 
-Only meaningful when `prowlarr.enabled` is `true`. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
+![Indexers, Health tab](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/indexers.jpg)
+
+Your torrent indexers in Prowlarr's priority order (lowest number is searched first), with their
+response time, success rate, bad releases caught and health score.
+
+- **Click a score** to see what it is made of: Speed, Searches, Downloads and Safety, plus any
+  points taken off while Prowlarr has paused it, the trend, and what the AI changed.
+- **▲ / ▼** next to a score shows how much it changed since the last different score. Hover over
+  it to see the old score and when it was.
+- **↑** marks an indexer that now scores higher than one above it and will move up at the next
+  reorder.
+- The line above the table says when Inspectarr last set the order and when it will next.
+- **Pin** keeps an indexer where it is when Inspectarr reorders. **Reset** clears its stats.
+  **Disable / Enable** switches it in Prowlarr.
+
+The buttons at the top:
+
+| Button | What it does |
+|---|---|
+| **Rescore & reorder** | Scores every indexer now (with the AI, if it's on) and sets the order in Prowlarr. It runs in the background; a panel shows its progress, and stays there if you leave the page and come back. |
+| **Sync to apps** | Asks Prowlarr to push the current indexer list to Sonarr, Radarr and Lidarr. |
+| **Save order** | Saves priorities you've typed in yourself. |
+
+Below the table, **Scoring schedule** shows when scoring last ran and next runs, and
+**Health over time** charts every indexer's score.
+
+### Stats
+
+Grabs, bad releases and the share of bad releases for each indexer. Below that, **What happened
+after a bad release was removed** shows, per indexer, whether its bad releases were replaced with
+a good copy or never replaced at all. See [Prowlarr Indexer Scoring](Prowlarr-Indexer-Scoring).
+
+### AI scoring
+
+Fills in once AI scoring is turned on. See [AI & Model Calibration](AI-and-Model-Validation).
+
+![Indexers, AI scoring tab](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/llm-logs-reasoning.jpg)
+
+- **Latest run:** for each indexer, Inspectarr's own (rules) score, the AI's score, the change,
+  and the model's reasoning under **Show**.
+- **AI score trend:** pick an indexer to chart its AI score against its rules score over time.
+- **Run history:** each scoring run, the model used and the average score.
+
+![AI score trend chart](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/llm-logs-trend-chart.jpg)
 
 ---
 
 ## Settings
 
-Panes down the left, one **Save Configuration** button. Changes are written to `config.yaml` and picked up on the next scan cycle — no restart needed, except for `web.port`.
+Seven tabs, one **Save Configuration** button. Settings are written to `config.yaml` and apply from
+the next check, with no restart needed except for the web port. **Show advanced** at the top
+reveals less common options.
 
-| Pane | Contains |
+| Tab | Contains |
 |---|---|
-| **Connections** | Torrent client (qBittorrent / Transmission / Deluge) and \*arr apps, each with a test button |
-| **Rules** | The rule builder, plus **Remediation & Severity** — the two thresholds, quarantine timeout, and timeout action |
-| **Prowlarr** | Connection, scoring weights, auto-manage |
-| **Notifications** | Places to send messages, each with its own events, Send test and pause; summary and grouped alerts |
-| **AI** | The **Enable AI features** master switch (off by default), then the Ollama server, the ranked model list with Calibrate and Calibrate all, settings for the model in use, scoring instructions, and how much the AI can change a score |
-| **General** | Behaviour, dry run, scan triggers, retry, web UI authentication |
-| **Advanced** | Logging, state, and less-common options |
-| **Backups** | Snapshot and restore `config.yaml` and the state database |
+| **Connections** | Your download client (qBittorrent, Transmission or Deluge), Sonarr, Radarr and Lidarr, and optionally Prowlarr and Ollama. Each has a **Test** button. |
+| **Protection** | The mode (**Watch only**, **Hold for my review** or **Remove automatically**), your rules, how long releases are held for review, how strict to be, and what to do if an \*arr can't be reached. |
+| **Scanning** | How often to check, instant checks from Sonarr and Radarr webhooks (with the URL to paste into each app), and retry timing. |
+| **Notifications** | The places to send messages and what each one gets, plus the summary. See [Notifications](Notifications). |
+| **Indexer health** | How often to reorder, automatic switch-off for unhealthy indexers, and how the score is worked out. |
+| **AI** | The **Enable AI features** switch (off by default), the Ollama server, your models ranked with **Calibrate**, how much the AI can change a score, and scoring instructions. |
+| **System** | Login, backups, start-up behaviour, port and logging, and **Edit the config file**. |
 
-A **Raw YAML** toggle in the top bar edits the file directly — needed for settings without a form field, such as `remediation.severity_overrides`.
+![Settings, Notifications tab](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/notifications.jpg)
+
+**Edit the config file** opens the whole `config.yaml`, comments included. Use it for options that
+have no field on the page, such as `remediation.severity_overrides`. Stored passwords and keys
+show as dots; leave them as they are to keep them.
 
 ---
 
 ## System
 
-| Page | Shows |
+| Tab | Shows |
 |---|---|
-| **Status** | Version, Python version, platform, storage usage, and live connection checks for every configured service |
-| **Tasks** | Background jobs (scan cycle, retry processing, Prowlarr reorder, pruning) with last and next run |
-| **Updates** | Current version against the latest GitHub release |
-| **Logs** | The event log, filterable by level, with live streaming and export |
+| **Status** | Version, whether checking is running or paused, storage used, and a live check of every connection |
+| **Events** | The event log, filterable by level, with live updates and export |
+| **Notifications** | Every message Inspectarr tried to send and whether it got through |
+| **Tasks** | Scheduled jobs with when they last ran and next run, and recent scans |
+| **Updates** | Your version against the latest release |
 
 ---
 
-## Authentication
+## Login
 
-Set `web.auth.enabled: true` to password-protect the UI. See [Authentication](Authentication).
+Turn on **Settings → System → Login** to ask for a username and password. See
+[Authentication](Authentication).
 
-The one exception is `/api/health`, which stays reachable without credentials so container healthchecks work — it exposes only version, database, and scheduler state. See the [JSON API](API).
+`/api/health` stays reachable without logging in so container health checks keep working. It
+shows only the version, database and scheduler state. See the [JSON API](API).
 
-## Mobile
+## On a phone
 
-The UI is responsive; the sidebar collapses into a hamburger menu on narrow screens.
+The layout adapts to narrow screens, and the sidebar folds into a menu button.

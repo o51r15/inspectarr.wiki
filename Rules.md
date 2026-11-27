@@ -83,8 +83,8 @@ Two rules can watch the same category. A torrent in that category is evaluated a
 
 The reliable way to confirm a new rule does what you expect:
 
-1. Set the global `dry_run: true` (or toggle Dry Run in Settings → General).
-2. Trigger a scan from the dashboard (Run Now).
+1. Set the global `dry_run: true` (or choose **Watch only** under Settings → Protection).
+2. Press **Scan now** on the Overview page.
 3. Check the [Web UI](Web-UI) Events log for `dry_run` entries showing what *would* have been actioned.
 4. Once satisfied, turn Dry Run off.
 

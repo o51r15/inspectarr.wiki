@@ -20,7 +20,7 @@ Check whether your \*arr uses a base path. If Radarr is served at `http://host:7
 
 ## How do I test a new rule without deleting anything?
 
-Turn on Dry Run (globally in Settings → General, or with `--dry-run` on the CLI). The detection logic runs normally but stops before blocklisting or deleting — matches are logged as `dry_run` events so you can confirm the rule behaves before going live. See [Rules](Rules).
+Choose **Watch only** under Settings → Protection, or use `--dry-run` on the CLI. The detection logic runs normally but stops before blocklisting or deleting — matches are logged as `dry_run` events so you can confirm the rule behaves before going live. See [Rules](Rules).
 
 ## Will Inspectarr delete good torrents?
 

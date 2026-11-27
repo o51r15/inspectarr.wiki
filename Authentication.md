@@ -4,7 +4,7 @@ The web UI optionally supports HTTP basic authentication. It's off by default �
 
 ## Enabling it
 
-Set it under Settings → General (Web UI Authentication), or in `config.yaml`:
+Set it under **Settings → System → Login**, or in `config.yaml`:
 
 ```yaml
 web:

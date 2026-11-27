@@ -4,7 +4,7 @@ This page explains exactly what Inspectarr does on each scan: how it decides a t
 
 ## The scan cycle
 
-On each cycle (every `poll_interval_seconds`, or when you click Run Now), Inspectarr:
+On each cycle (every `poll_interval_seconds`, or when you press **Scan now**), Inspectarr:
 
 1. Loads `config.yaml` fresh from disk.
 2. Resolves any [quarantine](Quarantine-and-Severity) holds whose timeout has elapsed.

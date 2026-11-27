@@ -55,7 +55,7 @@ Start it:
 docker compose up -d
 ```
 
-The web UI is available at `http://your-server:8585`. On first launch the scheduler is **stopped** — configure your connections and rules, confirm they're correct, then start the scheduler from the dashboard.
+The web UI is available at `http://your-server:8585`. On first launch checking is **paused** — configure your connections and rules, confirm they're correct, then press **Resume** on the Overview page.
 
 ---
 

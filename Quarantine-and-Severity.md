@@ -7,8 +7,7 @@ Severity grades each finding. Quarantine gives the middle ground a place to go.
 ## Operating modes
 
 Before any of the grading below matters, there is one coarser control: **how far
-Inspectarr is allowed to act at all**. Set it in **Settings → Rules**, at the top
-of *Remediation & Severity*, or directly:
+Inspectarr is allowed to act at all**. Set it at the top of **Settings → Protection**, or directly:
 
 ```yaml
 remediation:
@@ -17,9 +16,9 @@ remediation:
 
 | Mode | What happens |
 |---|---|
-| **Monitor** | Findings are inspected, graded and recorded. Nothing is paused, blocklisted or deleted. Use it to watch what your rules *would* do before letting them do it. |
-| **Quarantine** | Nothing is deleted automatically — including by a quarantine timeout. Anything that would have been remediated is paused and held on the Quarantine review page instead. You can still delete deliberately from that page; the mode caps automatic action, not your decisions. |
-| **Automatic** | The thresholds below are applied exactly as written. **This is the default.** |
+| **Monitor** (*Watch only*) | Findings are inspected, graded and recorded. Nothing is paused, blocklisted or deleted. Use it to watch what your rules *would* do before letting them do it. |
+| **Quarantine** (*Hold for my review*) | Nothing is deleted automatically — including by a quarantine timeout. Anything that would have been remediated is paused and held on **Activity → Needs review** instead. You can still delete deliberately from that page; the mode caps automatic action, not your decisions. |
+| **Automatic** (*Remove automatically*) | The thresholds below are applied exactly as written. **This is the default.** |
 
 Whenever the mode is not Automatic, a banner appears on every page. That is
 deliberate: an installation that has been told to hold back should never be
@@ -50,8 +49,8 @@ The mode is a ceiling on **automatic** action. It applies to:
 - a quarantine **timeout** firing
 - the **retry queue** re-attempting a delete that failed earlier
 
-It deliberately does **not** apply to the Delete button on the Quarantine
-page. Deciding is the entire purpose of a review queue, and a mode that
+It deliberately does **not** apply to the Delete button on
+**Activity → Needs review**. Deciding is the entire purpose of a review queue, and a mode that
 blocked it would leave you with a queue you could not empty.
 
 If a timeout would delete while the mode forbids it, the hold is kept and its
@@ -119,7 +118,7 @@ remediation:
     "bad_filename_pattern": LOW    # trust your own patterns less
 ```
 
-Edit these in **Settings → Rules → Raw YAML**; the pane exposes the thresholds but not the override map.
+Edit these with **Settings → System → Edit the config file**; the Protection tab has the thresholds but not the override map.
 
 ---
 
@@ -135,7 +134,7 @@ risk >= remediate_at                   ->  blocklisted and deleted
 
 Both default to `LOW`, which collapses the quarantine band to nothing: everything flagged is deleted immediately. That is the behaviour Inspectarr has always had, and it does not change until you raise `remediate_at`.
 
-Configure both under **Settings → Rules → Remediation & Severity**. The page shows the resulting bands as you change them.
+Configure both under **Settings → Protection → How strict to be**: `min_severity` is **Act on** and `remediate_at` is **Remove straight away**. The page shows the resulting bands as you change them.
 
 ### A worked example
 
@@ -152,7 +151,7 @@ Raising it to `CRITICAL` means executables are still removed on sight, while arc
 
 ## Quarantine
 
-A quarantined torrent is **paused** and listed on the **Quarantine** page awaiting a decision. Nothing is deleted and nothing expires unless you configure a timeout.
+A quarantined torrent is **paused** and listed on **Activity → Needs review** awaiting a decision. Nothing is deleted and nothing expires unless you configure a timeout.
 
 Quarantine involves no AI. Severity is entirely deterministic.
 
@@ -168,7 +167,7 @@ An action only resolves the hold once the underlying operation succeeds. If the 
 
 ### If the pause fails
 
-Inspectarr pauses first, but does not abandon the hold if the client refuses — the torrent still needs a decision. The entry is flagged **not paused** on the Quarantine page, because a torrent that is still downloading should not be presented as contained.
+Inspectarr pauses first, but does not abandon the hold if the client refuses — the torrent still needs a decision. The entry is marked *Still downloading* on the review page, because a torrent that is still downloading should not be presented as contained.
 
 ### Timeouts
 

@@ -4,6 +4,8 @@ Inspectarr watches your torrent client for bad downloads (wrong extensions, susp
 
 It also scores your Prowlarr torrent indexers by health — response time, weighted failure rate, malicious content, grab success, and historical trend — then reorders them so your best indexers are searched first. Indexers that consistently score badly are disabled automatically and re-enabled after a cooldown.
 
+![The Overview page](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/dashboard.jpg)
+
 ---
 
 ## Upgrading to v2.0?
@@ -31,14 +33,14 @@ by default for fresh installs, but stays on if you already had it configured.
 3. **[Rules](Rules)** — define what "bad" means for your library
 4. **[Detection & Actions](Detection-and-Actions)** — what happens when a rule fires
 
-Start with `dry_run: true` and watch the log for a cycle or two before letting it act.
+Start in **Watch only** mode (Settings → Protection) and check the **Activity** page for a cycle or two before letting it act.
 
 ```bash
 cp config.example.yaml config.yaml   # edit with your URLs and credentials
 docker compose up -d
 ```
 
-Then open `http://your-server:8585` and start the scheduler from the dashboard.
+Then open `http://your-server:8585` and press **Resume** on the Overview page to start checking.
 
 ---
 

@@ -103,7 +103,7 @@ scanning:
 | `scanning.webhooks.secret` | Shared secret for HMAC validation — leave empty to skip validation |
 | `scanning.webhooks.scan_delay_seconds` | Delay after receiving a webhook before scanning, to let the torrent connect to the swarm (default 60) |
 
-When webhooks are enabled, Inspectarr listens on `POST /webhook/sonarr`, `/webhook/radarr`, and `/webhook/lidarr`. Configure your \*arr app's Connect settings to point at these URLs. The webhook URLs are shown on the Scheduler page.
+When webhooks are enabled, Inspectarr listens on `POST /webhook/sonarr`, `/webhook/radarr`, and `/webhook/lidarr`. Configure your \*arr app's Connect settings to point at these URLs. **Settings → Scanning → Instant checks** shows the exact URL for each app.
 
 > **Backward compatibility:** If you have `poll_interval_seconds` at the top level from an older config, it still works — the value is used as the default for `scanning.polling.interval_seconds`.
 
@@ -319,7 +319,7 @@ Both thresholds default to `LOW`, which means everything flagged is deleted imme
     "bad_filename_pattern": LOW   # trust these patterns less
 ```
 
-The thresholds and timeout are editable under **Settings → Rules → Remediation & Severity**. `severity_overrides` has no form field — edit it in the Raw YAML view.
+The thresholds and timeout are editable under **Settings → Protection** (*How strict to be* and *Releases held for review*). `severity_overrides` has no form field — edit it with **Settings → System → Edit the config file**.
 
 ---
 
