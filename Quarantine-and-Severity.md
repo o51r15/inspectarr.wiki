@@ -118,7 +118,7 @@ remediation:
     "bad_filename_pattern": LOW    # trust your own patterns less
 ```
 
-Edit these with **Settings → System → Edit the config file**; the Protection tab has the thresholds but not the override map.
+Edit these with **Settings → System → All settings as text**; the Protection tab has the thresholds but not the override map.
 
 ---
 

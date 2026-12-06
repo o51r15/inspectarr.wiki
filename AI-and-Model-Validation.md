@@ -108,7 +108,7 @@ A prompt is only the **instructions**. The **answer format** (the JSON Inspectar
 
 Calibrate and the model ranking always use the Default, so scores stay comparable between models.
 
-> **Upgrading?** The old `prowlarr.ollama.system_prompt` setting moves out of `config.yaml` at start. A copy of the Default is simply removed; anything else becomes a prompt named "from config.yaml" and stays in use.
+> **Upgrading?** The old `prowlarr.ollama.system_prompt` setting moves out of the main settings at start. A copy of the Default is simply removed; anything else becomes a prompt named "from config.yaml" and stays in use.
 
 ---
 

@@ -67,7 +67,7 @@ Stats only count torrents seen *after* attribution started working. Torrents alr
 
 ## Reading the logs
 
-The richest diagnostic is the event log (System → Events, or `data/inspectarr.log.json`). Set **Log detail** to *Everything* under Settings → System (`logging.level: DEBUG`) for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers — usually enough to spot a base-path or naming mismatch immediately.
+The richest diagnostic is the event log (System → Events; **Export** downloads it as JSON Lines). Set **Log detail** to *Everything* under Settings → System (`logging.level: DEBUG`) for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers — usually enough to spot a base-path or naming mismatch immediately.
 
 ---
 
@@ -75,7 +75,7 @@ The richest diagnostic is the event log (System → Events, or `data/inspectarr.
 
 - Confirm the scheduler is **running** (the Overview page shows **Resume** while it is paused) — it starts paused on a fresh install unless `scheduler_autostart` is on.
 - Check the service is up: `sudo systemctl status inspectarr`, or `docker logs inspectarr`.
-- Confirm `config.yaml` is valid — a malformed file will prevent scans. **Settings → System → Edit the config file** checks the file loads before saving it.
+- Check the container log (`docker logs inspectarr`) for a settings problem. **Settings → System → All settings as text** checks the settings load before saving them, and **Earlier versions** can put back a version that worked.
 
 ---
 
@@ -101,12 +101,25 @@ Run **Settings → AI → Calibrate** on the model: it measures how many of your
 
 ## Does editing `config.yaml` by hand still work?
 
-Yes. The parsed config is cached in memory for speed — a page render used to
-reparse the file four times — but the cache checks the file's modification
-time, size and inode on every read. Any edit, from any source, is picked up on
-the very next request. There is no need to restart.
+No, not since 3.0. Settings live in the database; `config.yaml` is read only once, on the first
+start after upgrading, and never again. Edit settings in the web UI, or all at once under
+**Settings → System → All settings as text**, or download them, edit the file and upload it.
 
-Settings saved through the web UI invalidate the cache explicitly as well.
+---
 
-If you want to confirm a change was picked up, `python3 inspectarr.py --test`
-reads the config fresh and prints what it found.
+## I can't sign in
+
+- **Forgot the password:** `docker exec -it inspectarr python inspectarr.py --reset-password`.
+- **"Too many wrong passwords":** wait out the pause shown (it grows with each wrong try, up to 15
+  minutes) or restart the container to clear it.
+- **Signed out unexpectedly:** changing the username or password signs every browser out, and a
+  session without **Keep me signed in** ends after 12 hours.
+- **A page says Inspectarr "could not read its settings":** it refuses everyone rather than let
+  anyone in. `docker logs inspectarr` shows why.
+- **The browser shows its own username/password pop-up:** you are still running a 2.x image. Pull
+  the new one.
+
+## A script or dashboard stopped working after upgrading
+
+3.0 no longer accepts a username and password on `/api/*`. Create a key under **Settings →
+System → API key** and send it as an `X-Api-Key` header. See [Authentication](Authentication).

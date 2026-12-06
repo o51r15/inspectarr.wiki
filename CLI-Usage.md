@@ -12,7 +12,7 @@ python3 inspectarr.py --test
 Tests every configured service and exits without scanning anything:
 
 ```
-Testing connections from config.yaml
+Testing connections from data/inspectarr.db
 
   Torrent Client (qbittorrent)  OK
   Sonarr                        OK
@@ -33,18 +33,31 @@ the page can never disagree about whether something is reachable.
 |---|---|
 | `0` | Every configured service answered. |
 | `1` | At least one configured service did not. |
-| `2` | The config could not be loaded, or failed validation. |
+| `2` | The settings could not be loaded, or failed validation. |
 
-A config that will not parse is a different problem from a service that will
+Settings that will not load are a different problem from a service that will
 not answer, which is why they are separate codes — useful if you are calling
 this from a script or a health check.
 
 Services you have switched off report as `skipped` and do not affect the exit
-code. A config with nothing configured at all exits `1` rather than reporting
+code. Settings with nothing configured at all exit `1` rather than reporting
 success at having tested nothing.
 
 `--test` is safe to run at any time, including against a running install
-mid-scan: it opens no database and starts nothing.
+mid-scan: it only reads the settings and starts nothing.
+
+---
+
+## Resetting the web interface password
+
+```bash
+python3 inspectarr.py --reset-password
+docker exec -it inspectarr python inspectarr.py --reset-password   # in Docker
+```
+
+Asks for a new password twice (at least 8 characters), keeps the username, saves only the hash,
+and signs every browser out. Exits `0` when the password was changed and `1` when nothing was
+changed. See [Authentication](Authentication).
 
 ---
 
@@ -52,15 +65,17 @@ mid-scan: it opens no database and starts nothing.
 
 ```bash
 python3 inspectarr.py                    # run a single scan, then exit
-python3 inspectarr.py --config /path     # use an alternate config file
-python3 inspectarr.py --dry-run          # force dry run regardless of config
+python3 inspectarr.py --config /path     # import an old config.yaml on first start
+python3 inspectarr.py --dry-run          # force dry run regardless of settings
 python3 inspectarr.py --retry-now        # flush the retry queue first, then scan
 python3 inspectarr.py --daemon           # continuous scan loop (poll_interval_seconds)
 ```
 
 | Flag | Effect |
 |---|---|
-| `--config <path>` | Load config from a non-default location |
+| `--config <path>` | An old `config.yaml` to import when the database has no settings yet (upgrading from 2.x). Ignored once settings are stored |
+| `--reset-password` | Set a new web interface password, then exit |
+| `--test` | Test every configured connection, then exit |
 | `--dry-run` | Override `dry_run` to `true` for this run — log matches, take no action |
 | `--retry-now` | Process any due entries in the retry queue before running the scan |
 | `--daemon` | Run a continuous scan loop instead of single-shot, with graceful SIGINT/SIGTERM handling. Also processes retries and quarantine timeouts each cycle, exactly as the web scheduler does. |
@@ -80,4 +95,4 @@ docker exec inspectarr python inspectarr.py --dry-run
 ## When to use the CLI vs the web UI
 
 - **Web UI / scheduler** — normal operation. Set it and forget it; the daemon scans on your interval.
-- **CLI** — testing a config change, validating a new rule with `--dry-run`, or forcing a retry flush. Use `--daemon` for a headless continuous loop without the web UI.
+- **CLI** — testing a settings change, validating a new rule with `--dry-run`, or forcing a retry flush. Use `--daemon` for a headless continuous loop without the web UI.

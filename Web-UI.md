@@ -109,7 +109,7 @@ Fills in once AI scoring is turned on. See [AI & Model Calibration](AI-and-Model
 
 ## Settings
 
-Seven tabs, one **Save Configuration** button. Settings are written to `config.yaml` and apply from
+Seven tabs, one **Save Configuration** button. Settings are kept in the database and apply from
 the next check, with no restart needed except for the web port. **Show advanced** at the top
 reveals less common options.
 
@@ -121,13 +121,20 @@ reveals less common options.
 | **Notifications** | The places to send messages and what each one gets, plus the summary. See [Notifications](Notifications). |
 | **Indexer health** | How often to reorder, automatic switch-off for unhealthy indexers, and how the score is worked out. |
 | **AI** | The **Enable AI features** switch (off by default), the Ollama server, your models ranked with **Calibrate**, how much the AI can change a score, and scoring instructions. |
-| **System** | Login, backups, start-up behaviour, port and logging, and **Edit the config file**. |
+| **System** | Login, API key, backups, start-up behaviour, port and logging, **All settings as text** and **Earlier versions**. |
 
 ![Settings, Notifications tab](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/notifications.jpg)
 
-**Edit the config file** opens the whole `config.yaml`, comments included. Use it for options that
-have no field on the page, such as `remediation.severity_overrides`. Stored passwords and keys
-show as dots; leave them as they are to keep them.
+**All settings as text** (with **Show advanced** on) opens every setting in one editor. Use it for
+options that have no field on the page, such as `remediation.severity_overrides`. Stored passwords
+and keys show as dots; leave them as they are to keep them. **Download settings** and **Upload
+settings** move everything as one YAML file.
+
+**Earlier versions** lists every saved version of your settings (the newest 200): when, what saved
+it, and which settings changed. **Restore** makes one current again, saved as a new version so the
+restore can be undone too.
+
+**API key** creates the key scripts use while sign-in is on; see [Authentication](Authentication).
 
 ---
 

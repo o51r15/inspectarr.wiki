@@ -36,11 +36,10 @@ by default for fresh installs, but stays on if you already had it configured.
 Start in **Watch only** mode (Settings → Protection) and check the **Activity** page for a cycle or two before letting it act.
 
 ```bash
-cp config.example.yaml config.yaml   # edit with your URLs and credentials
 docker compose up -d
 ```
 
-Then open `http://your-server:8585` and press **Resume** on the Overview page to start checking.
+Then open `http://your-server:8585`, set a password under **Settings → System → Login**, connect your apps under **Settings → Connections**, and press **Resume** on the Overview page to start checking. There is no config file to edit.
 
 ---
 
@@ -74,7 +73,7 @@ Then open `http://your-server:8585` and press **Resume** on the Overview page to
 | Page | Covers |
 |---|---|
 | [Installation](Installation) | Docker, bare Python, systemd, updating, persistent data |
-| [Configuration](Configuration) | Every `config.yaml` option |
+| [Configuration](Configuration) | Every setting, and the few environment variables |
 | [Rules](Rules) | How detection rules work |
 | [Detection & Actions](Detection-and-Actions) | The scan cycle and action sequence |
 | [Quarantine & Severity](Quarantine-and-Severity) | Severity grading and holding catches for review |

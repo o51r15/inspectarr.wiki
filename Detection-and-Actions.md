@@ -6,7 +6,7 @@ This page explains exactly what Inspectarr does on each scan: how it decides a t
 
 On each cycle (every `poll_interval_seconds`, or when you press **Scan now**), Inspectarr:
 
-1. Loads `config.yaml` fresh from disk.
+1. Loads the current settings from the database.
 2. Resolves any [quarantine](Quarantine-and-Severity) holds whose timeout has elapsed.
 3. For each rule, fetches the torrents in that rule's category.
 4. For each torrent not already handled, pulls its file list and evaluates the rule's [conditions](Rules).

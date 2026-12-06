@@ -1,4 +1,18 @@
-All configuration lives in `config.yaml`. The repo ships a fully annotated `config.example.yaml` — copy it and edit. Most options are also editable from the [Web UI](Web-UI) Settings page, which writes back to the same file. The scheduler reloads `config.yaml` from disk before every scan, so changes take effect on the next cycle without a restart. The one exception is `web.port`, which requires a restart.
+Settings are kept in Inspectarr's database (`data/inspectarr.db`), not in a file. Change them on the [Web UI](Web-UI) **Settings** page. The few options without a form field can be changed under **Settings → System → All settings as text**, which shows everything in the YAML layout used on this page. Changes apply from the next scan without a restart; the one exception is `web.port`, which needs a restart.
+
+Every save is kept as a version (the newest 200). **Settings → System → Earlier versions** lists them with what changed, and **Restore** makes an old one current again (as a new version, so a restore can be undone too). **Download** and **Upload** on the same page move all settings as one YAML file; downloaded copies have passwords and keys masked.
+
+> **Upgrading from 2.x:** on the first start of 3.0 your `config.yaml` is copied into the database once (from `--config`, `INSPECTARR_CONFIG`, or `/app/config.yaml`) and never read again. The file is left exactly as it was. Comments in it do not carry over.
+
+A few things are set by environment variables rather than settings:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `INSPECTARR_DATA_DIR` | `/app/data` in Docker, `./data` from source | Where `inspectarr.db` and `backups/` live |
+| `INSPECTARR_DB` | `<data dir>/inspectarr.db` | The database file itself, if it should live somewhere else |
+| `INSPECTARR_SECURE_COOKIES` | off | `1` sends the sign-in cookie over HTTPS only. See [Authentication](Authentication) |
+| `FLASK_SECRET_KEY` | generated and kept in the database | Signs the sign-in cookie. Only set it to share sessions between installs |
+| `INSPECTARR_CONFIG` | `/app/config.yaml` if present | An old `config.yaml` to import on first start |
 
 ---
 
@@ -319,7 +333,7 @@ Both thresholds default to `LOW`, which means everything flagged is deleted imme
     "bad_filename_pattern": LOW   # trust these patterns less
 ```
 
-The thresholds and timeout are editable under **Settings → Protection** (*How strict to be* and *Releases held for review*). `severity_overrides` has no form field — edit it with **Settings → System → Edit the config file**.
+The thresholds and timeout are editable under **Settings → Protection** (*How strict to be* and *Releases held for review*). `severity_overrides` has no form field — edit it with **Settings → System → All settings as text**.
 
 ---
 
@@ -332,16 +346,18 @@ web:
   auth:
     enabled: false
     username: admin
-    password: changeme
+    password: pbkdf2:...   # stored as a hash; set it in Settings
 ```
 
 | Setting | Default | Purpose |
 |---|---|---|
 | `web.port` | 8585 | HTTP port for the web UI (**requires restart** to change) |
 | `web.scheduler_autostart` | `false` | Start the scan scheduler automatically when the web UI launches |
-| `web.auth.enabled` | `false` | Password-protect the web UI |
-| `web.auth.username` | `admin` | Login username |
-| `web.auth.password` | `changeme` | Login password |
+| `web.auth.enabled` | `false` | Require signing in. See [Authentication](Authentication) |
+| `web.auth.username` | `admin` | Sign-in username |
+| `web.auth.password` | none | Sign-in password, stored only as a hash. Set it under **Settings → System → Login**, or with `--reset-password` |
+
+The API key for scripts is not a setting: it is created and revoked under **Settings → System → API key**.
 
 ---
 
@@ -351,17 +367,13 @@ These settings rarely need changing.
 
 ```yaml
 logging:
-  log_file: ./data/inspectarr.log.json
   retention_days: 30
   level: INFO
-
-state:
-  db_file: ./data/inspectarr.db
 ```
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `logging.log_file` | `./data/inspectarr.log.json` | Path to the JSON Lines log file |
-| `logging.retention_days` | 30 | Days before old log entries and state records are pruned |
+| `logging.retention_days` | 30 | Days before old events (System → Events) and history are pruned |
 | `logging.level` | `INFO` | `DEBUG` for verbose output |
-| `state.db_file` | `./data/inspectarr.db` | Path to the SQLite state database |
+
+The database and the event log are no longer settings: both live in `inspectarr.db` in the data folder (see the environment variables at the top of this page).

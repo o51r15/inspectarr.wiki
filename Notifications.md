@@ -50,9 +50,9 @@ The AI options are greyed out until AI is enabled under [Settings → AI](AI-and
 
 ---
 
-## In config.yaml
+## As text
 
-The Settings page writes this for you; it is shown for reference. Tokens and passwords are masked in the config file editor and never sent to the browser.
+The Settings page writes this for you; it is shown for reference, as it appears under **Settings → System → All settings as text**. Tokens and passwords are masked there and never sent to the browser.
 
 ```yaml
 notifications:

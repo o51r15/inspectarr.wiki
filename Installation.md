@@ -31,11 +31,13 @@ services:
     ports:
       - "8585:8585"
     volumes:
-      - /path/to/config:/app/config.yaml      # your config file
-      - /path/to/data:/app/data               # SQLite + JSON log (persistent)
+      - /path/to/data:/app/data               # settings, history and event log (persistent)
     environment:
       - TZ=America/New_York
 ```
+
+There is no config file to mount or prepare: every setting is made in the web UI and kept in the
+database inside the data folder.
 
 Set `user` to your host UID:GID (run `id -u` and `id -g`) so the container can write to mounted volumes. The repo's compose file uses `PUID`/`PGID` env vars defaulting to 1000.
 
@@ -55,7 +57,10 @@ Start it:
 docker compose up -d
 ```
 
-The web UI is available at `http://your-server:8585`. On first launch checking is **paused** — configure your connections and rules, confirm they're correct, then press **Resume** on the Overview page.
+The web UI is available at `http://your-server:8585`. On first launch:
+
+1. **Sign-in is off.** Set a password and turn it on under **Settings → System → Login** (see [Authentication](Authentication)).
+2. **Checking is paused.** Configure your connections and rules, confirm they're correct, then press **Resume** on the Overview page.
 
 ---
 
@@ -65,10 +70,11 @@ The web UI is available at `http://your-server:8585`. On first launch checking i
 git clone https://github.com/o51r15/inspectarr.git
 cd inspectarr
 pip install -r requirements.txt
-cp config.example.yaml config.yaml
-# edit config.yaml with your URLs, credentials, and rules
 python3 web.py
 ```
+
+Then open `http://localhost:8585` and set things up in **Settings**. The data folder defaults to
+`./data`; set `INSPECTARR_DATA_DIR` to keep it elsewhere.
 
 Dependencies are deliberately minimal: `requests`, `pyyaml`, and `flask`. No ORM, no async — SQLite is used through the standard library.
 
@@ -110,7 +116,18 @@ git pull
 sudo systemctl restart inspectarr
 ```
 
-Your data (the `data/` directory and `config.yaml`) is preserved across updates.
+Your data (the `data/` directory) is preserved across updates.
+
+### Upgrading from 2.x to 3.0
+
+3.0 moves settings and the event log into the database and replaces the browser's login pop-up with a sign-in page.
+
+1. **Back up** the `data/` folder and your `config.yaml`.
+2. **Keep the `config.yaml` mount for the first start.** Inspectarr copies the file into its database once, says so in the container log (`Settings imported from /app/config.yaml into /app/data/inspectarr.db`), and from then on uses only the database. The file is not changed. The old `inspectarr.log.json` event log is copied in the same way.
+3. **Check Settings** in the web UI, then remove the `config.yaml` line from your compose file.
+4. **Scripts:** anything that signed in with a username and password needs an API key now. See [Authentication](Authentication#upgrading-from-2x).
+
+The old files are never deleted; remove them yourself once you're happy.
 
 ---
 
@@ -120,8 +137,10 @@ Everything Inspectarr needs to remember lives in the `data/` directory — mount
 
 | File | Contents |
 |---|---|
-| `inspectarr.db` | SQLite: processed hashes, retry queue, run history, indexer stats, grab attribution, inspection records, quarantine holds, model validation results |
-| `inspectarr.log.json` | JSON Lines — one event object per line |
+| `inspectarr.db` | SQLite: settings and their earlier versions, the event log, processed hashes, retry queue, run history, indexer stats, grab attribution, inspection records, quarantine holds, model validation results |
+| `backups/` | Backups made under **Settings → System → Back up now**: a zip of the database and a readable `settings.yaml` |
+
+To copy the database by hand, stop Inspectarr first, or use **Back up now**, which takes a consistent copy while it runs.
 
 ---
 

@@ -49,7 +49,7 @@ Yes. Clone the repo, `pip install -r requirements.txt`, and run `python3 web.py`
 
 ## Where is my data stored?
 
-In the `data/` directory: `inspectarr.db` (SQLite — processed hashes, retry queue, run history, indexer stats, attribution) and `inspectarr.log.json` (the event log). Mount `data/` as a volume so it survives container recreation.
+In the `data/` directory, in one SQLite file: `inspectarr.db` holds your settings (and their earlier versions), the event log, processed hashes, retry queue, run history, indexer stats and attribution. Mount `data/` as a volume so it survives container recreation.
 
 ## Do I need Ollama or any AI for this?
 
