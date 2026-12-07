@@ -41,6 +41,8 @@ database inside the data folder.
 
 Set `user` to your host UID:GID (run `id -u` and `id -g`) so the container can write to mounted volumes. The repo's compose file uses `PUID`/`PGID` env vars defaulting to 1000.
 
+**Unraid:** the template in the repo (`unraid-ca-template/inspectarr.xml`) runs the container as `99:100` (`nobody:users`, the owner of appdata) through *Extra Parameters*. If you set it up by hand, add `--user 99:100` there: the image does not read `PUID`/`PGID` variables, and without it the container cannot write its data folder.
+
 Image tags:
 
 | Tag | What it is |
