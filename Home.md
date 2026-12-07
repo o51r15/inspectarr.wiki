@@ -28,8 +28,6 @@ by default for fresh installs, but stays on if you already had it configured.
 
 ## New here?
 
-> **Version note:** this wiki describes **3.0**, available now as the `:dev` image. Until 3.0 is released, `:latest` is **2.2**, which still uses `config.yaml` and the browser's login pop-up: see the [2.2 README](https://github.com/o51r15/inspectarr/blob/v2.2.0/README.md) for it.
-
 1. **[Installation](Installation)** — Docker, bare Python, or systemd
 2. **[Configuration](Configuration)** — connect your torrent client and \*arr apps
 3. **[Rules](Rules)** — define what "bad" means for your library
