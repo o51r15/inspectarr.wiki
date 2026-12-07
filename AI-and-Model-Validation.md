@@ -4,7 +4,7 @@ AI is entirely optional and **off by default**. Inspectarr scores indexers with 
 
 ## The master switch
 
-**Settings → AI** opens with an **Enable AI features** toggle. While it is off:
+**Settings → AI** opens with a **Use a local AI model (Ollama) for indexer scoring and summaries** switch. While it is off:
 
 - indexer AI scoring is skipped
 - AI digests and summaries are skipped

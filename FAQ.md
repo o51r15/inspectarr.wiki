@@ -49,13 +49,13 @@ Yes. Clone the repo, `pip install -r requirements.txt`, and run `python3 web.py`
 
 ## Where is my data stored?
 
-In the `data/` directory, in one SQLite file: `inspectarr.db` holds your settings (and their earlier versions), the event log, processed hashes, retry queue, run history, indexer stats and attribution. Mount `data/` as a volume so it survives container recreation.
+In the `data/` directory, in one SQLite file: `inspectarr.db` holds your settings (and their earlier versions), the event log, processed hashes, retry queue, run history, indexer stats and attribution. To restore a backup, see [Installation](Installation#restoring-a-backup). Mount `data/` as a volume so it survives container recreation.
 
 ## Do I need Ollama or any AI for this?
 
 No, and it ships off. Detection, severity grading, quarantine, and remediation are entirely deterministic — no model is ever consulted. Ollama is optional and only affects [indexer scoring](AI-and-Model-Validation) and notification summaries.
 
-AI is controlled by a single **Enable AI features** switch under Settings → AI. While it is off, Inspectarr never contacts an Ollama server at all.
+AI is controlled by a single switch under Settings → AI, **Use a local AI model (Ollama) for indexer scoring and summaries**. While it is off, Inspectarr never contacts an Ollama server at all.
 
 ## How do I know a model actually works before relying on it?
 

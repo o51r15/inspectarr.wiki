@@ -120,7 +120,7 @@ reveals less common options.
 | **Scanning** | How often to check, instant checks from Sonarr and Radarr webhooks (with the URL to paste into each app), and retry timing. |
 | **Notifications** | The places to send messages and what each one gets, plus the summary. See [Notifications](Notifications). |
 | **Indexer health** | How often to reorder, automatic switch-off for unhealthy indexers, and how the score is worked out. |
-| **AI** | The **Enable AI features** switch (off by default), the Ollama server, your models ranked with **Calibrate**, how much the AI can change a score, and scoring instructions. |
+| **AI** | The **Use a local AI model (Ollama) for indexer scoring and summaries** switch (off by default), the Ollama server, your models ranked with **Calibrate**, how much the AI can change a score, and scoring instructions. |
 | **System** | Login, API key, backups, start-up behaviour, port and logging, **All settings as text** and **Earlier versions**. |
 
 ![Settings, Notifications tab](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/notifications.jpg)
@@ -150,12 +150,14 @@ restore can be undone too.
 
 ---
 
-## Login
+## Signing in
 
-Turn on **Settings → System → Login** to ask for a username and password. See
+With sign-in on (**Settings → System → Login**), Inspectarr shows its own sign-in page, with
+**Keep me signed in for 30 days**. **Sign out** is at the bottom of the sidebar. Scripts use an API
+key from **Settings → System → API key** instead of the password. See
 [Authentication](Authentication).
 
-`/api/health` stays reachable without logging in so container health checks keep working. It
+`/api/health` stays reachable without signing in so container health checks keep working. It
 shows only the version, database and scheduler state. See the [JSON API](API).
 
 ## On a phone

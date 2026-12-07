@@ -116,6 +116,11 @@ start after upgrading, and never again. Edit settings in the web UI, or all at o
   session without **Keep me signed in** ends after 12 hours.
 - **A page says Inspectarr "could not read its settings":** it refuses everyone rather than let
   anyone in. `docker logs inspectarr` shows why.
+- **The sign-in page says no password has been set:** sign-in is on without one. Run the
+  `--reset-password` command above.
+- **Behind a reverse proxy, a few wrong passwords lock everyone out, or Save says "Cross-origin
+  request rejected":** set `INSPECTARR_TRUSTED_PROXIES=1`. See
+  [Authentication](Authentication#behind-a-reverse-proxy).
 - **The browser shows its own username/password pop-up:** you are still running a 2.x image. Pull
   the new one.
 

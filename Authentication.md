@@ -4,7 +4,7 @@ Inspectarr can ask for a username and password before showing anything. Sign-in 
 
 ## Turning it on
 
-Open **Settings → System → Login**, choose a username and a password, tick **Ask for a username and password to open Inspectarr** and save. The password is stored only as a hash.
+Open **Settings → System → Login**, choose a username and a password, tick **Ask for a username and password to open Inspectarr** and save. The password is stored only as a hash. Sign-in can't be saved as on without a password, so you can't lock yourself out by accident.
 
 From then on every page asks you to sign in first, on Inspectarr's own sign-in page. After signing in you go back to the page you were trying to open.
 
@@ -14,6 +14,7 @@ From then on every page asks you to sign in first, on Inspectarr's own sign-in p
 - **Sign out** is at the bottom of the sidebar.
 - **Changing the username or password signs every browser out**, including any you forgot to sign out of.
 - A restart does not sign anyone out.
+- If a session ends while a page is open, the next thing you do there (a Save, the live event view) takes you to the sign-in page and back.
 
 Password managers can fill the sign-in page. The password boxes inside Settings are deliberately shielded from them, so a password manager cannot overwrite your API keys with your login password.
 
@@ -28,6 +29,8 @@ docker exec -it inspectarr python inspectarr.py --reset-password
 ```
 
 From source, run `python3 inspectarr.py --reset-password` in the Inspectarr folder.
+
+The sign-in page points you here too if sign-in is on but no password was ever set (possible with settings from an older version).
 
 ---
 
@@ -74,6 +77,16 @@ These work without signing in, whether sign-in is on or not:
 If Inspectarr cannot read its settings, it refuses every request with a "could not read its settings" message rather than letting anyone in. Check the container log (`docker logs inspectarr`) for the cause.
 
 ---
+
+## Behind a reverse proxy
+
+Behind a proxy (nginx, Caddy, Traefik, SWAG...) every visitor seems to come from the proxy's address. Set `INSPECTARR_TRUSTED_PROXIES` to the number of proxies in front, usually `1`. Inspectarr then takes the visitor's address, scheme and host from the proxy's `X-Forwarded-*` headers, so:
+
+- the wrong-password pause applies to that visitor, not to everyone at once;
+- System → Events records the real address;
+- saving still works when the proxy sends Inspectarr's internal name as `Host` (nginx does by default), as long as it sends `X-Forwarded-Host`.
+
+Only set it when there really is a proxy in front: without one, anyone could send those headers and pick their own address.
 
 ## Over the internet
 

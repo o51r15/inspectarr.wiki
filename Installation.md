@@ -59,8 +59,9 @@ docker compose up -d
 
 The web UI is available at `http://your-server:8585`. On first launch:
 
-1. **Sign-in is off.** Set a password and turn it on under **Settings → System → Login** (see [Authentication](Authentication)).
-2. **Checking is paused.** Configure your connections and rules, confirm they're correct, then press **Resume** on the Overview page.
+1. **Connect your download client first** under **Settings → Connections**: settings can't be saved until one is connected.
+2. **Sign-in is off.** Then set a password and turn it on under **Settings → System → Login** (see [Authentication](Authentication)).
+3. **Checking is paused.** Add your rules, confirm they're correct, then press **Resume** on the Overview page.
 
 ---
 
@@ -140,7 +141,16 @@ Everything Inspectarr needs to remember lives in the `data/` directory — mount
 | `inspectarr.db` | SQLite: settings and their earlier versions, the event log, processed hashes, retry queue, run history, indexer stats, grab attribution, inspection records, quarantine holds, model validation results |
 | `backups/` | Backups made under **Settings → System → Back up now**: a zip of the database and a readable `settings.yaml` |
 
-To copy the database by hand, stop Inspectarr first, or use **Back up now**, which takes a consistent copy while it runs.
+To copy the database by hand, stop Inspectarr first, or use **Back up now**, which takes a consistent copy while it runs. A backup holds your connection passwords and API keys as they are stored, so keep it somewhere private.
+
+### Restoring a backup
+
+1. Stop Inspectarr (`docker compose stop inspectarr`).
+2. Copy `inspectarr.db` out of the backup zip into the data folder, replacing the one there.
+3. Delete `inspectarr.db-wal` and `inspectarr.db-shm` from the data folder if they are there.
+4. Start Inspectarr again.
+
+To go back to earlier **settings** only, no restore is needed: use **Settings → System → Earlier versions**.
 
 ---
 

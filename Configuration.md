@@ -10,8 +10,11 @@ A few things are set by environment variables rather than settings:
 |---|---|---|
 | `INSPECTARR_DATA_DIR` | `/app/data` in Docker, `./data` from source | Where `inspectarr.db` and `backups/` live |
 | `INSPECTARR_DB` | `<data dir>/inspectarr.db` | The database file itself, if it should live somewhere else |
+| `INSPECTARR_PATH_MAP` | none | `<path as the download client sees it>:<path as Inspectarr sees it>`, comma-separated for several. With the download folder mounted (read-only is enough), Inspectarr confirms a removed release is really gone from disk; without it that check is skipped |
+| `INSPECTARR_TRUSTED_PROXIES` | off | The number of reverse proxies in front (usually `1`). Visitor address, scheme and host are then taken from their `X-Forwarded-*` headers. Only set it with a proxy in front. See [Authentication](Authentication#behind-a-reverse-proxy) |
 | `INSPECTARR_SECURE_COOKIES` | off | `1` sends the sign-in cookie over HTTPS only. See [Authentication](Authentication) |
 | `FLASK_SECRET_KEY` | generated and kept in the database | Signs the sign-in cookie. Only set it to share sessions between installs |
+| `INSPECTARR_CSP` | enforce | `report-only` relaxes the browser security policy to reporting only, if something on your setup is blocked by it (please open an issue) |
 | `INSPECTARR_CONFIG` | `/app/config.yaml` if present | An old `config.yaml` to import on first start |
 
 ---
