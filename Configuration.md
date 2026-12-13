@@ -49,7 +49,7 @@ deluge:
 | `qbittorrent.url` | qBittorrent Web UI URL including port |
 | `qbittorrent.username` / `password` | qBittorrent Web UI credentials |
 | `transmission.url` | Transmission RPC URL (default port 9091) |
-| `transmission.username` / `password` | Transmission RPC credentials (optional — leave empty if no auth) |
+| `transmission.username` / `password` | Transmission RPC credentials (optional; leave empty if no auth) |
 | `deluge.url` | Deluge Web UI URL (default port 8112) |
 | `deluge.password` | Deluge Web UI password (default: `deluge`) |
 
@@ -99,7 +99,7 @@ rules:
 
 ## Scanning
 
-Controls how and when Inspectarr checks for new torrents. Polling and webhooks are independent — you can use either or both.
+Controls how and when Inspectarr checks for new torrents. Polling and webhooks are independent: you can use either or both.
 
 ```yaml
 scanning:
@@ -117,12 +117,12 @@ scanning:
 | `scanning.polling.enabled` | Whether the scheduler polls on an interval (default `true`) |
 | `scanning.polling.interval_seconds` | Seconds between scheduled scans (default 300) |
 | `scanning.webhooks.enabled` | Accept incoming webhook push events from \*arr apps (default `false`) |
-| `scanning.webhooks.secret` | Shared secret for HMAC validation — leave empty to skip validation |
+| `scanning.webhooks.secret` | Shared secret for HMAC validation: leave empty to skip validation |
 | `scanning.webhooks.scan_delay_seconds` | Delay after receiving a webhook before scanning, to let the torrent connect to the swarm (default 60) |
 
 When webhooks are enabled, Inspectarr listens on `POST /webhook/sonarr`, `/webhook/radarr`, and `/webhook/lidarr`. Configure your \*arr app's Connect settings to point at these URLs. **Settings → Scanning → Instant checks** shows the exact URL for each app.
 
-> **Backward compatibility:** If you have `poll_interval_seconds` at the top level from an older config, it still works — the value is used as the default for `scanning.polling.interval_seconds`.
+> **Backward compatibility:** If you have `poll_interval_seconds` at the top level from an older config, it still works: the value is used as the default for `scanning.polling.interval_seconds`.
 
 ---
 
@@ -136,7 +136,7 @@ dry_run: false
 | Setting | Purpose |
 |---|---|
 | `on_arr_failure` | `delete` removes the torrent from qBittorrent even if the \*arr blocklist call fails; `abort` skips deletion and queues a retry |
-| `dry_run` | `true` logs matches but takes no action — ideal for testing a new rule |
+| `dry_run` | `true` logs matches but takes no action: ideal for testing a new rule |
 
 ---
 
@@ -237,10 +237,10 @@ Failure type multipliers control how heavily each failure type counts toward the
 
 | Multiplier | Default | Severity |
 |---|---|---|
-| `auth_failure_mult` | 3.0 | Auth failures — most severe |
+| `auth_failure_mult` | 3.0 | Auth failures: most severe |
 | `grab_failure_mult` | 2.0 | Grab failures |
 | `query_failure_mult` | 1.0 | Query failures (baseline) |
-| `rss_failure_mult` | 0.5 | RSS failures — least severe |
+| `rss_failure_mult` | 0.5 | RSS failures: least severe |
 
 Additional penalties:
 
@@ -267,7 +267,7 @@ When enabled and configured, Ollama analyzes indexer data and produces an AI-pow
 | `ollama.enabled` | `false` | **Master switch for every AI feature.** While false, no Ollama request is made at all and the other keys here are ignored. Existing installs that had a URL configured before this key existed stay enabled. |
 | `ollama.url` | `""` | Ollama API endpoint. |
 | `ollama.model` | `""` | Model name. Pick and [calibrate](AI-and-Model-Validation) it under **Settings → AI**. |
-| `ollama.timeout` | 120 | Seconds — hard cutoff per scoring run. 300 is safer if models load cold. |
+| `ollama.timeout` | 120 | Seconds: hard cutoff per scoring run. 300 is safer if models load cold. |
 | `ollama.cache_ttl_hours` | 24 | How long an AI result is reused. The cache key includes the model and system prompt, so changing either always rescores. |
 | `ollama.update_check_hours` | 24 | How often to check whether the model behind this name has been replaced. `0` disables. |
 | `ollama.max_adjustment` | 30 | How far the AI may move Inspectarr's own score, either way. The AI never disables an indexer on its own. |
@@ -298,7 +298,7 @@ Automatically disables indexers that consistently score below a threshold and re
 | `auto_manage.consecutive_runs` | 3 | Must score below threshold this many consecutive cycles before being disabled |
 | `auto_manage.cooldown_hours` | 24 | Hours before a disabled indexer is automatically re-enabled |
 
-You can always manually override from the [Indexers](http://localhost:8585/indexers) page.
+You can always manually override from the **Indexers** page.
 
 ---
 
@@ -318,16 +318,16 @@ remediation:
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `remediation.operating_mode` | `automatic` | How far Inspectarr may act at all. `monitor` records findings and never acts; `quarantine` never deletes, holding instead; `automatic` applies the thresholds below. A **ceiling** — it never rewrites the thresholds and can only ever reduce an outcome. A banner shows on every page when it is not `automatic`. |
+| `remediation.operating_mode` | `automatic` | How far Inspectarr may act at all. `monitor` records findings and never acts; `quarantine` never deletes, holding instead; `automatic` applies the thresholds below. A **ceiling**: it never rewrites the thresholds and can only ever reduce an outcome. A banner shows on every page when it is not `automatic`. |
 | `remediation.min_severity` | `LOW` | Lowest severity that is acted on. Anything below is recorded only. |
 | `remediation.remediate_at` | `LOW` | Lowest severity that is deleted. Between the two, catches are quarantined. |
 | `remediation.quarantine_timeout_minutes` | 0 | How long a hold lasts. `0` holds indefinitely. |
-| `remediation.quarantine_timeout_action` | `release` | What an elapsed timeout does — `release` resumes, `remediate` deletes. |
+| `remediation.quarantine_timeout_action` | `release` | What an elapsed timeout does: `release` resumes, `remediate` deletes. |
 | `remediation.track_replacements` | `true` | After deleting a release, watch whether the *arr replaces it, from which indexer, and whether that one passes too. Observational only. |
 | `remediation.replacement_window_hours` | 72 | How long to watch before recording a rejection as never replaced. |
 | `remediation.severity_overrides` | `{}` | Reclassify an extension or signal. Extension keys win over signal keys. |
 
-Both thresholds default to `LOW`, which means everything flagged is deleted immediately and nothing is ever quarantined — the behaviour Inspectarr has always had. Raise `remediate_at` to open a review band.
+Both thresholds default to `LOW`, which means everything flagged is deleted immediately and nothing is ever quarantined: the behaviour Inspectarr has always had. Raise `remediate_at` to open a review band.
 
 ```yaml
   severity_overrides:
@@ -336,7 +336,7 @@ Both thresholds default to `LOW`, which means everything flagged is deleted imme
     "bad_filename_pattern": LOW   # trust these patterns less
 ```
 
-The thresholds and timeout are editable under **Settings → Protection** (*How strict to be* and *Releases held for review*). `severity_overrides` has no form field — edit it with **Settings → System → All settings as text**.
+The thresholds and timeout are editable under **Settings → Protection** (*How strict to be* and *Releases held for review*). `severity_overrides` has no form field: edit it with **Settings → System → All settings as text**.
 
 ---
 

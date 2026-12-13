@@ -7,7 +7,7 @@ Inspectarr runs three ways: a **web UI with a built-in scheduler daemon** (the r
 - Python 3.12+ (only if running from source rather than Docker)
 - qBittorrent with the Web UI enabled (v4.x or v5.x both supported)
 - One or more of: Sonarr v4, Radarr v3, Lidarr v2
-- Prowlarr (optional — required only for indexer scoring and grab attribution)
+- Prowlarr (optional, needed only for indexer scoring and grab attribution)
 
 ---
 
@@ -79,7 +79,7 @@ python3 web.py
 Then open `http://localhost:8585` and set things up in **Settings**. The data folder defaults to
 `./data`; set `INSPECTARR_DATA_DIR` to keep it elsewhere.
 
-Dependencies are deliberately minimal: `requests`, `pyyaml`, and `flask`. No ORM, no async — SQLite is used through the standard library.
+Dependencies are deliberately minimal: `requests`, `pyyaml`, and `flask`. No ORM, no async: SQLite is used through the standard library.
 
 ---
 
@@ -136,7 +136,7 @@ The old files are never deleted; remove them yourself once you're happy.
 
 ## Persistent data
 
-Everything Inspectarr needs to remember lives in the `data/` directory — mount it as a volume so it survives container recreation.
+Everything Inspectarr needs to remember lives in the `data/` directory: mount it as a volume so it survives container recreation.
 
 | File | Contents |
 |---|---|
@@ -158,4 +158,4 @@ To go back to earlier **settings** only, no restore is needed: use **Settings �
 
 ## A note on \*arr base paths
 
-If your Sonarr, Radarr, or Prowlarr instances are served under a base path (for example `http://host:7878/radarr` rather than `http://host:7878`), you **must** include that base path in the URL you configure. The connection test may pass without it because the root API responds, but history lookups — which grab attribution depends on — will silently return nothing. See [Troubleshooting](Troubleshooting).
+If your Sonarr, Radarr, or Prowlarr instances are served under a base path (for example `http://host:7878/radarr` rather than `http://host:7878`), you **must** include that base path in the URL you configure. The connection test may pass without it because the root API responds, but history lookups (which grab attribution depends on) will silently return nothing. See [Troubleshooting](Troubleshooting).

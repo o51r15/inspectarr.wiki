@@ -1,8 +1,8 @@
-Welcome to the **Inspectarr** wiki — a torrent watchdog for \*arr ecosystems.
+Welcome to the **Inspectarr** wiki: a torrent watchdog for \*arr ecosystems.
 
 Inspectarr watches your torrent client for bad downloads (wrong extensions, suspicious filenames, undersized files), grades how bad each catch is, then either records it, holds it for review, or blocklists it in Sonarr / Radarr / Lidarr and deletes it. Scans run on a poll interval, on webhooks from your \*arr apps, or both.
 
-It also scores your Prowlarr torrent indexers by health — response time, weighted failure rate, malicious content, grab success, and historical trend — then reorders them so your best indexers are searched first. Indexers that consistently score badly are disabled automatically and re-enabled after a cooldown.
+It also scores your Prowlarr torrent indexers by health (response time, weighted failure rate, malicious content, grab success, and historical trend), then reorders them so your best indexers are searched first. Indexers that consistently score badly are disabled automatically and re-enabled after a cooldown.
 
 ![The Overview page](https://raw.githubusercontent.com/o51r15/inspectarr/main/assets/screenshots/dashboard.jpg)
 
@@ -21,17 +21,17 @@ Three things are worth turning on deliberately:
 | `remediation.operating_mode: monitor` | Watch what your rules *would* do before letting them act |
 | `prowlarr.ollama.enabled: true` | [AI indexer scoring](AI-and-Model-Validation), once you choose a model (Calibrate it first) |
 
-New tables are created on first run — there is no migration step. AI is off
+New tables are created on first run: there is no migration step. AI is off
 by default for fresh installs, but stays on if you already had it configured.
 
 ---
 
 ## New here?
 
-1. **[Installation](Installation)** — Docker, bare Python, or systemd
-2. **[Configuration](Configuration)** — connect your torrent client and \*arr apps
-3. **[Rules](Rules)** — define what "bad" means for your library
-4. **[Detection & Actions](Detection-and-Actions)** — what happens when a rule fires
+1. **[Installation](Installation)**: Docker, bare Python, or systemd
+2. **[Configuration](Configuration)**: connect your torrent client and \*arr apps
+3. **[Rules](Rules)**: define what "bad" means for your library
+4. **[Detection & Actions](Detection-and-Actions)**: what happens when a rule fires
 
 Start in **Watch only** mode (Settings → Protection) and check the **Activity** page for a cycle or two before letting it act.
 
@@ -46,16 +46,16 @@ Then open `http://your-server:8585`, connect your apps under **Settings → Conn
 ## Key features
 
 **Detection and remediation**
-- Configurable rules per category — extensions, filename patterns, minimum file size
+- Configurable rules per category: extensions, filename patterns, minimum file size
 - Severity grading, so an `.exe` and a `.rar` are not treated identically
-- [Quarantine](Quarantine-and-Severity) — hold questionable catches for review instead of deleting them
+- [Quarantine](Quarantine-and-Severity): hold questionable catches for review instead of deleting them
 - Blocklist + delete + retry, with a durable evidence trail for every catch
-- [Operating modes](Quarantine-and-Severity) — Monitor, Quarantine or Automatic, as a single ceiling on how far Inspectarr may act
-- [Replacement tracking](Prowlarr-Indexer-Scoring) — after deleting a release, records whether the \*arr found a good replacement, and from which indexer
+- [Operating modes](Quarantine-and-Severity): Monitor, Quarantine or Automatic, as a single ceiling on how far Inspectarr may act
+- [Replacement tracking](Prowlarr-Indexer-Scoring): after deleting a release, records whether the \*arr found a good replacement, and from which indexer
 
 **Indexer intelligence**
 - [Prowlarr health scoring](Prowlarr-Indexer-Scoring) with auto-reorder and auto-manage
-- Optional [AI scoring](AI-and-Model-Validation) via Ollama — off by default, behind a single switch, with calibration and ranking of the models on your server
+- Optional [AI scoring](AI-and-Model-Validation) via Ollama: off by default, behind a single switch, with calibration and ranking of the models on your server
 - Malicious-content attribution back to the serving indexer
 
 **Operations**

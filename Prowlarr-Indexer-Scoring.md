@@ -2,10 +2,10 @@ Inspectarr can score your torrent indexers by health and automatically reorder t
 
 ## How it works
 
-1. **Data collection** — Inspectarr pulls stats from Prowlarr's API: average response time, query/grab/RSS/auth counts and failures, and backoff status. It also tracks malicious content hits from its own scan results.
-2. **Scoring** — Each indexer gets a health score from 0–100% based on four weighted sub-scores plus penalties and trend data.
-3. **Reorder** — The healthiest indexer is assigned `base_priority`, the next gets `base_priority + 1`, and so on. Ignored indexers keep their current priority.
-4. **Auto-manage** — Optionally, indexers that consistently score below a threshold are automatically disabled, then re-enabled after a cooldown.
+1. **Data collection**: Inspectarr pulls stats from Prowlarr's API: average response time, query/grab/RSS/auth counts and failures, and backoff status. It also tracks malicious content hits from its own scan results.
+2. **Scoring**: Each indexer gets a health score from 0–100% based on four weighted sub-scores plus penalties and trend data.
+3. **Reorder**: The healthiest indexer is assigned `base_priority`, the next gets `base_priority + 1`, and so on. Ignored indexers keep their current priority.
+4. **Auto-manage**: Optionally, indexers that consistently score below a threshold are automatically disabled, then re-enabled after a cooldown.
 
 ## Health score formula
 
@@ -23,7 +23,7 @@ with its share of the score, plus the *paused* and *trend* adjustments.
 
 | Sub-score | Default weight | Formula | Notes |
 |---|---|---|---|
-| Response time (`rt`) | 0.25 | `100 × (1 − log(1+avg_ms) / log(1+5000))` | Logarithmic curve — gentle on fast indexers, harsh on slow ones |
+| Response time (`rt`) | 0.25 | `100 × (1 − log(1+avg_ms) / log(1+5000))` | Logarithmic curve: gentle on fast indexers, harsh on slow ones |
 | Failure rate (`fr`) | 0.30 | `(1 − weighted_failure_rate) × 100` | Weighted across failure types (see multipliers below) |
 | Malicious (`m`) | 0.20 | `100 − (malicious_hits/grabs) × 100 × penalty_per_hit` | Uses malicious *rate*, not raw count |
 | Grab success (`gr`) | 0.25 | `grab_success_rate × 100` | Successful grabs ÷ total grabs |
@@ -69,12 +69,12 @@ When `prowlarr.auto_manage.enabled` is `true`, Inspectarr runs auto-manage check
 1. If an indexer scores below `disable_threshold` for `consecutive_runs` consecutive cycles, it is automatically disabled in Prowlarr. When the AI has scored it, Inspectarr's own score must be below the threshold too: the AI can't switch an indexer off on its own.
 2. After `cooldown_hours`, if the indexer's score has recovered above the threshold, it is automatically re-enabled.
 
-You can always manually enable or disable an indexer from the [Indexers](http://localhost:8585/indexers) page — manual overrides are respected.
+You can always manually enable or disable an indexer from the **Indexers** page: manual overrides are respected.
 
 ## Replacement tracking
 
 A health score tells you how an indexer *performs*. It cannot tell you what
-happens after it serves you something bad — and those are different questions.
+happens after it serves you something bad, and those are different questions.
 
 When Inspectarr deletes a release, it records who served it and then watches
 the *arr to see what arrives next:
@@ -86,14 +86,14 @@ the *arr to see what arrives next:
 | **Never replaced** | Nothing arrived before the window closed. |
 
 Results appear on **Indexers → Stats**, grouped by the indexer that served the
-*bad* release — the question is "when this indexer fails, does the failure get
+*bad* release: the question is "when this indexer fails, does the failure get
 fixed", which is a property of the indexer that failed, not the one that
 rescued it.
 
 The distinction that matters is between the last two rows. An indexer whose
 mistakes are quickly replaced by good releases is an ordinary indexer having an
 ordinary bad day. An indexer whose mistakes are never replaced at all is
-costing you the episode, not just the download — and nothing else in the UI
+costing you the episode, not just the download, and nothing else in the UI
 surfaces that.
 
 ### Recovery rate
@@ -110,7 +110,7 @@ remediation:
   replacement_window_hours: 72   # give up after this long
 ```
 
-Tracking is purely observational — it never causes or prevents an action. It
+Tracking is purely observational: it never causes or prevents an action. It
 costs a small number of extra *arr API calls, polled with a backoff that widens
 as a watch ages (10 minutes, then 20, 40, 80… capped at 6 hours), so a
 rejection costs roughly ten checks over three days rather than one per scan.
@@ -120,7 +120,7 @@ Set `track_replacements: false` for none at all.
 
 Replacement tracking needs history scoped to a single episode, movie or album.
 The endpoint that provides this differs per app, and the obvious symmetric
-guess is wrong for both Sonarr and Radarr — each app's wrong form returns
+guess is wrong for both Sonarr and Radarr: each app's wrong form returns
 `HTTP 200` with plausible but unfiltered data rather than an error.
 
 Because that failure is silent and would attribute a replacement to the wrong
@@ -135,16 +135,16 @@ blocklisting, quarantine and scoring are all unaffected.
 
 Inspectarr uses a two-tier position model:
 
-- **Protocol filter** — NZB indexers are filtered out at the data layer (`protocol == "torrent"`). They are never scored, reordered, or touched.
-- **Pinned** — Tick **Pin** on the Indexers page to lock a torrent indexer at its current priority. Ignored indexers are skipped during reorder; free indexers fill the remaining priority numbers around them.
+- **Protocol filter**: NZB indexers are filtered out at the data layer (`protocol == "torrent"`). They are never scored, reordered, or touched.
+- **Pinned**: Tick **Pin** on the Indexers page to lock a torrent indexer at its current priority. Ignored indexers are skipped during reorder; free indexers fill the remaining priority numbers around them.
 
 ## Indexers page
 
 The web UI Indexers page shows all torrent indexers with their current scores. Actions available:
 
-- **Rescore** — Recalculates health scores without changing anything in Prowlarr
-- **Reorder & Sync** — Applies scores as Prowlarr priorities, then syncs the new order to Sonarr, Radarr, and Whisparr
-- **Health score** — Click it to see its parts and what the AI changed
-- **Pin** — Locks an indexer at its current priority
-- **Reset** — Clears grabs, malicious hits, and cached scores for an indexer
-- **Enable/Disable** — Manually toggle an indexer's enabled state in Prowlarr
+- **Rescore**: Recalculates health scores without changing anything in Prowlarr
+- **Reorder & Sync**: Applies scores as Prowlarr priorities, then syncs the new order to Sonarr, Radarr, and Whisparr
+- **Health score**: Click it to see its parts and what the AI changed
+- **Pin**: Locks an indexer at its current priority
+- **Reset**: Clears grabs, malicious hits, and cached scores for an indexer
+- **Enable/Disable**: Manually toggle an indexer's enabled state in Prowlarr

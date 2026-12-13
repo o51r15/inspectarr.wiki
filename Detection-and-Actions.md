@@ -13,7 +13,7 @@ On each cycle (every `poll_interval_seconds`, or when you press **Scan now**), I
 5. If a torrent is flagged, grades the findings and runs the outcome below.
 6. Writes a `scan_complete` summary: torrents checked, flagged, and actioned.
 
-Torrents are skipped if they were already actioned in a previous scan, are sitting in the retry queue, or are currently held in quarantine — in each case something else already owns them.
+Torrents are skipped if they were already actioned in a previous scan, are sitting in the retry queue, or are currently held in quarantine: in each case something else already owns them.
 
 ---
 
@@ -28,8 +28,8 @@ findings  ->  severity per finding  ->  worst one wins  ->  band  ->  outcome
 | Band | Outcome |
 |---|---|
 | Below `min_severity` | Recorded only. Nothing is paused, blocklisted, or deleted. |
-| Between the thresholds | [Quarantined](Quarantine-and-Severity) — paused and held for review. |
-| At or above `remediate_at` | Remediated — the sequence below. |
+| Between the thresholds | [Quarantined](Quarantine-and-Severity): paused and held for review. |
+| At or above `remediate_at` | Remediated: the sequence below. |
 
 Both thresholds default to `LOW`, so out of the box every flagged torrent is remediated immediately. See [Quarantine & Severity](Quarantine-and-Severity) for how to open a review band.
 
@@ -49,9 +49,9 @@ When a torrent lands in the remediate band and Dry Run is off:
 
 ## The evidence trail
 
-Every flagged release — including catches below `min_severity` that are never acted on — writes an **inspection** record: what was seen, how it was graded, what was decided, and what actually happened. Each finding is stored separately with its own severity, file, and the specific extension or pattern that matched.
+Every flagged release, including catches below `min_severity` that are never acted on, writes an **inspection** record: what was seen, how it was graded, what was decided, and what actually happened. Each finding is stored separately with its own severity, file, and the specific extension or pattern that matched.
 
-Every event belonging to one catch shares an `inspection_id`, and every scan shares a `scan_id`. Grepping a single ID follows one torrent from detection through the \*arr call, the client operation, any retry, and the final outcome — rather than correlating timestamps by hand.
+Every event belonging to one catch shares an `inspection_id`, and every scan shares a `scan_id`. Grepping a single ID follows one torrent from detection through the \*arr call, the client operation, any retry, and the final outcome: rather than correlating timestamps by hand.
 
 ---
 
@@ -59,8 +59,8 @@ Every event belonging to one catch shares an `inspection_id`, and every scan sha
 
 If the blocklist call fails (the \*arr is down, a network blip), the `on_arr_failure` setting decides what happens:
 
-- **`delete`** (default) — the torrent is removed from the client anyway, and the failure is logged and notified. The bad payload is gone, but the \*arr may grab it again since it wasn't blocklisted.
-- **`abort`** — nothing is deleted. The torrent is queued for retry, up to `retry.max_attempts` times, `retry.interval_seconds` apart.
+- **`delete`** (default): the torrent is removed from the client anyway, and the failure is logged and notified. The bad payload is gone, but the \*arr may grab it again since it wasn't blocklisted.
+- **`abort`**: nothing is deleted. The torrent is queued for retry, up to `retry.max_attempts` times, `retry.interval_seconds` apart.
 
 Choose `abort` if you'd rather keep a bad torrent temporarily than risk it being re-grabbed; choose `delete` if you want the bad payload gone immediately no matter what.
 
@@ -70,16 +70,16 @@ If the **client delete** fails after a successful blocklist, that is recorded as
 
 ## Dry Run
 
-With `dry_run: true`, detection and grading run exactly as normal but nothing is paused, blocklisted, or deleted. Matches are written as `dry_run` events showing the risk level and the decision that *would* have been taken. This is the safe way to validate rules and thresholds — see [Rules](Rules).
+With `dry_run: true`, detection and grading run exactly as normal but nothing is paused, blocklisted, or deleted. Matches are written as `dry_run` events showing the risk level and the decision that *would* have been taken. This is the safe way to validate rules and thresholds: see [Rules](Rules).
 
 ---
 
 ## What Inspectarr does *not* do
 
-- It does not delete torrents just because a video was removed from an \*arr or a release was upgraded — it only acts on rule matches.
+- It does not delete torrents just because a video was removed from an \*arr or a release was upgraded: it only acts on rule matches.
 - It does not touch torrents in categories no rule watches.
 - It does not use AI to decide anything about a torrent. Severity is deterministic; Ollama is only ever involved in [indexer scoring](AI-and-Model-Validation) and notification summaries.
-- It cannot attribute or act on the indexer for torrents added manually to the client or grabbed directly in Prowlarr's UI — those have no \*arr history entry. See the [FAQ](FAQ).
+- It cannot attribute or act on the indexer for torrents added manually to the client or grabbed directly in Prowlarr's UI: those have no \*arr history entry. See the [FAQ](FAQ).
 
 ---
 
@@ -94,9 +94,9 @@ remediation:
   operating_mode: automatic   # monitor | quarantine | automatic
 ```
 
-- **Monitor** — findings are graded and recorded; nothing is paused or deleted.
-- **Quarantine** — nothing is deleted automatically; matches are held for review.
-- **Automatic** — the thresholds are applied as written.
+- **Monitor**: findings are graded and recorded; nothing is paused or deleted.
+- **Quarantine**: nothing is deleted automatically; matches are held for review.
+- **Automatic**: the thresholds are applied as written.
 
 It only ever *reduces* an outcome, and it never rewrites your thresholds. See
 [Modes, Quarantine & Severity](Quarantine-and-Severity).

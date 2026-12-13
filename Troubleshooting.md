@@ -6,13 +6,13 @@ A practical guide to the problems people actually hit. Most issues fall into thr
 
 ### A connection test passes but features don't work
 
-The most common cause is a missing **base path**. If your \*arr or Prowlarr is served under a sub-path — `http://host:7878/radarr`, `http://host:9696/prowlarr` — that path has to be in the URL you configure. The connection test hits the root API, which often responds either way, so the test passing doesn't prove the path is right. History and indexer queries *do* need the correct path.
+The most common cause is a missing **base path**. If your \*arr or Prowlarr is served under a sub-path (`http://host:7878/radarr`, `http://host:9696/prowlarr`), that path has to be in the URL you configure. The connection test hits the root API, which often responds either way, so the test passing doesn't prove the path is right. History and indexer queries *do* need the correct path.
 
 Fix: add the base path to the URL in Settings → Connections (Prowlarr is under *Optional* on the same tab), then re-test.
 
 ### A service shows "Unreachable" on the System → Status page
 
-- Confirm the URL and port are reachable from wherever Inspectarr runs (inside the container, if Dockerized — `localhost` on the host is not `localhost` in the container).
+- Confirm the URL and port are reachable from wherever Inspectarr runs (inside the container, if Dockerized: `localhost` on the host is not `localhost` in the container).
 - Confirm the API key is correct.
 - For qBittorrent, confirm the Web UI is enabled and the username/password are right.
 
@@ -31,15 +31,15 @@ Work through these:
 
 ### A good torrent was deleted
 
-Almost always an overly broad rule. Check your `bad_filename_patterns` for something like `.*` (matches everything) and your `bad_extensions` for an extension that legitimately appears in your downloads — `.rar` and `.zip` are the usual culprits, since plenty of legitimate releases ship as archives.
+Almost always an overly broad rule. Check your `bad_filename_patterns` for something like `.*` (matches everything) and your `bad_extensions` for an extension that legitimately appears in your downloads: `.rar` and `.zip` are the usual culprits, since plenty of legitimate releases ship as archives.
 
 To find out exactly why it went: every catch writes an inspection record with each finding, its severity, and the specific extension or pattern that matched. Filter the log to the `ACTION` level and look for the `inspection_id` on the deletion event; every event for that catch shares it.
 
 To stop it happening again, you have three options in increasing strength:
 
 1. **Fix the rule** and validate the correction with Dry Run.
-2. **Reclassify the extension** — `severity_overrides: {".rar": LOW}` demotes it without removing the check.
-3. **Open a quarantine band** — raise `remediation.remediate_at` so lower-severity catches are paused and held for review instead of deleted. See [Quarantine & Severity](Quarantine-and-Severity).
+2. **Reclassify the extension**: `severity_overrides: {".rar": LOW}` demotes it without removing the check.
+3. **Open a quarantine band**: raise `remediation.remediate_at` so lower-severity catches are paused and held for review instead of deleted. See [Quarantine & Severity](Quarantine-and-Severity).
 
 ---
 
@@ -57,7 +57,7 @@ This is the single most common attribution failure. The history endpoint needs t
 
 ### Understand the "(Prowlarr)" suffix
 
-The \*arr stores the indexer name with `(Prowlarr)` appended (e.g. `TorrentProject2 (Prowlarr)`) while Prowlarr's own list calls it `TorrentProject2`. Inspectarr normalizes this automatically — but if you've renamed an indexer in Prowlarr so the base names no longer correspond, the match can fail. Keep the Prowlarr indexer name and the synced name aligned.
+The \*arr stores the indexer name with `(Prowlarr)` appended (e.g. `TorrentProject2 (Prowlarr)`) while Prowlarr's own list calls it `TorrentProject2`. Inspectarr normalizes this automatically, but if you've renamed an indexer in Prowlarr so the base names no longer correspond, the match can fail. Keep the Prowlarr indexer name and the synced name aligned.
 
 ### Attribution builds going forward
 
@@ -67,13 +67,13 @@ Stats only count torrents seen *after* attribution started working. Torrents alr
 
 ## Reading the logs
 
-The richest diagnostic is the event log (System → Events; **Export** downloads it as JSON Lines). Set **Log detail** to *Everything* under Settings → System (`logging.level: DEBUG`) for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers — usually enough to spot a base-path or naming mismatch immediately.
+The richest diagnostic is the event log (System → Events; **Export** downloads it as JSON Lines). Set **Log detail** to *Everything* under Settings → System (`logging.level: DEBUG`) for verbose per-torrent and per-file detail, then reproduce the issue and read back through the events. Attribution failures are logged at `WARNING` with an event like `grab_attribution_no_match`, which includes the indexer name that couldn't be matched and the list of available indexers: usually enough to spot a base-path or naming mismatch immediately.
 
 ---
 
 ## Nothing scans at all
 
-- Confirm the scheduler is **running** (the Overview page shows **Resume** while it is paused) — it starts paused on a fresh install unless `scheduler_autostart` is on.
+- Confirm the scheduler is **running** (the Overview page shows **Resume** while it is paused): it starts paused on a fresh install unless `scheduler_autostart` is on.
 - Check the service is up: `sudo systemctl status inspectarr`, or `docker logs inspectarr`.
 - Check the container log (`docker logs inspectarr`) for a settings problem. **Settings → System → All settings as text** checks the settings load before saving them, and **Earlier versions** can put back a version that worked.
 
@@ -83,7 +83,7 @@ The richest diagnostic is the event log (System → Events; **Export** downloads
 
 Quarantine holds are resolved by you, not by a timer, unless you set `quarantine_timeout_minutes`. If an entry will not clear:
 
-- **"Release" reports the client refused to resume.** The hold stays deliberately — resolving it would drop the torrent from the queue while leaving it paused. Confirm the torrent still exists in your client.
+- **"Release" reports the client refused to resume.** The hold stays deliberately: resolving it would drop the torrent from the queue while leaving it paused. Confirm the torrent still exists in your client.
 - **The entry says *Still downloading*.** The client refused to pause it when it was held, so it kept downloading. The hold is still valid; the torrent just is not stopped.
 - **The torrent is gone from the client entirely.** Release or Delete both detect this and clear the hold, reporting that it was already absent.
 

@@ -1,4 +1,4 @@
-The continuous scheduler lives in `web.py`. The CLI entry point, `inspectarr.py`, is for one-off scans and testing — it runs a single scan and exits.
+The continuous scheduler lives in `web.py`. The CLI entry point, `inspectarr.py`, is for one-off scans and testing: it runs a single scan and exits.
 
 ---
 
@@ -36,7 +36,7 @@ the page can never disagree about whether something is reachable.
 | `2` | The settings could not be loaded, or failed validation. |
 
 Settings that will not load are a different problem from a service that will
-not answer, which is why they are separate codes — useful if you are calling
+not answer, which is why they are separate codes: useful if you are calling
 this from a script or a health check.
 
 Services you have switched off report as `skipped` and do not affect the exit
@@ -76,7 +76,7 @@ python3 inspectarr.py --daemon           # continuous scan loop (poll_interval_s
 | `--config <path>` | An old `config.yaml` to import when the database has no settings yet (upgrading from 2.x). Ignored once settings are stored |
 | `--reset-password` | Set a new web interface password, then exit |
 | `--test` | Test every configured connection, then exit |
-| `--dry-run` | Override `dry_run` to `true` for this run — log matches, take no action |
+| `--dry-run` | Override `dry_run` to `true` for this run: log matches, take no action |
 | `--retry-now` | Process any due entries in the retry queue before running the scan |
 | `--daemon` | Run a continuous scan loop instead of single-shot, with graceful SIGINT/SIGTERM handling. Also processes retries and quarantine timeouts each cycle, exactly as the web scheduler does. |
 
@@ -94,5 +94,5 @@ docker exec inspectarr python inspectarr.py --dry-run
 
 ## When to use the CLI vs the web UI
 
-- **Web UI / scheduler** — normal operation. Set it and forget it; the daemon scans on your interval.
-- **CLI** — testing a settings change, validating a new rule with `--dry-run`, or forcing a retry flush. Use `--daemon` for a headless continuous loop without the web UI.
+- **Web UI / scheduler**: normal operation. Set it and forget it; the daemon scans on your interval.
+- **CLI**: testing a settings change, validating a new rule with `--dry-run`, or forcing a retry flush. Use `--daemon` for a headless continuous loop without the web UI.

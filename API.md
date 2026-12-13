@@ -1,4 +1,4 @@
-Inspectarr exposes a small read-and-trigger JSON API for external integrations — dashboards, monitoring, and automation. It is not a full management API; anything destructive still happens through the UI or the scan pipeline.
+Inspectarr exposes a small read-and-trigger JSON API for external integrations: dashboards, monitoring, and automation. It is not a full management API; anything destructive still happens through the UI or the scan pipeline.
 
 All endpoints return JSON. When [sign-in](Authentication) is on, every endpoint needs an API key **except** `/api/health`, which stays open so container health checks can reach it. Create the key under **Settings → System → API key** and send it in the `X-Api-Key` header:
 
@@ -15,7 +15,7 @@ The examples below include the header; leave it out when sign-in is off.
 
 ## `GET /api/health`
 
-Liveness and readiness. Reports Inspectarr's **own** health — the process, its database, and its scheduler thread.
+Liveness and readiness. Reports Inspectarr's **own** health: the process, its database, and its scheduler thread.
 
 Makes no outbound network calls, so it is safe to poll frequently. This is what the Docker `HEALTHCHECK` uses.
 
@@ -36,13 +36,13 @@ Makes no outbound network calls, so it is safe to poll frequently. This is what 
 
 Returns **200** when healthy, **503** when a core component has failed.
 
-> `scheduler: stopped` is **healthy**. The scheduler ships disabled and webhook-only deployments never start it. The unhealthy scheduler state is `died` — the flag claims it is running but the thread is gone.
+> `scheduler: stopped` is **healthy**. The scheduler ships disabled and webhook-only deployments never start it. The unhealthy scheduler state is `died`: the flag claims it is running but the thread is gone.
 
 ### `GET /api/health?deps=1`
 
 Additionally checks every configured service (torrent client, Sonarr, Radarr, Lidarr, Prowlarr, Ollama), concurrently.
 
-This variant makes outbound calls, is slow when a service is unreachable, and **requires authentication**. Do not use it in a healthcheck — a probe that fails because Sonarr is down would restart a perfectly healthy container.
+This variant makes outbound calls, is slow when a service is unreachable, and **requires authentication**. Do not use it in a healthcheck: a probe that fails because Sonarr is down would restart a perfectly healthy container.
 
 ```json
 {
@@ -87,7 +87,7 @@ Scheduler state, last run, and a high-level config summary.
 
 ## `POST /api/scan`
 
-Triggers a scan. Returns immediately — the scan runs in the background.
+Triggers a scan. Returns immediately: the scan runs in the background.
 
 ```bash
 curl -X POST -H "X-Api-Key: $KEY" http://inspectarr:8585/api/scan
@@ -114,7 +114,7 @@ Recent entries from the event log (System → Events), newest first.
 curl -H "X-Api-Key: $KEY" 'http://inspectarr:8585/api/logs?level=ACTION&limit=20'
 ```
 
-Entries carry an `inspection_id` where one applies, so every event belonging to a single catch can be correlated — see [Detection & Actions](Detection-and-Actions).
+Entries carry an `inspection_id` where one applies, so every event belonging to a single catch can be correlated; see [Detection & Actions](Detection-and-Actions).
 
 ---
 
@@ -133,5 +133,5 @@ curl -s -H "X-Api-Key: $KEY" http://inspectarr:8585/api/status \
 
 ## Related
 
-- [CLI Usage](CLI-Usage) — the same operations from a shell
-- [Authentication](Authentication) — protecting these endpoints
+- [CLI Usage](CLI-Usage): the same operations from a shell
+- [Authentication](Authentication): protecting these endpoints
